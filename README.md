@@ -4,7 +4,7 @@
 
 **Pick a point on a stream and get a hydrology study back:** the watershed above it, its shape and slope, a curve number from its land cover and soils, and the flood it would send down in the 2- to 100-year storms.
 
-> **Status: just started.** The test basins and their reference data are ready, and the runoff and hydrograph equations are written and tested. Nothing is delineated yet and there is no report. This is an academic tool, not for design.
+> **Status: early.** The test basins, their reference data and their terrain are ready, and the runoff and hydrograph equations are written and tested. Nothing is delineated yet and there is no report. This is an academic tool, not for design.
 
 ![The three test basins, drawn to the same scale, and each one's yearly peak flows](docs/figures/test_basins.png)
 
@@ -26,6 +26,7 @@ pip install --no-deps -e .
 
 pytest
 python scripts/test_basins.py     # fetch the reference data again, under a minute
+python scripts/terrain.py         # download and check the terrain, about a minute
 python docs/build_guide.py        # rebuild the project guide
 ```
 
@@ -33,16 +34,17 @@ python docs/build_guide.py        # rebuild the project guide
 
 | Path | Contents |
 |---|---|
-| `src/hydroreport/` | The program. So far: settings, rainfall, runoff and hydrographs, USGS data |
+| `src/hydroreport/` | The program. So far: settings, terrain, rainfall, runoff and hydrographs, USGS data |
 | `studies/` | One settings file per study |
 | `scripts/test_basins.py` | Downloads the reference data |
-| `data/test_basins/` | Outlines, yearly peaks, rainfall and USGS flood estimates for the test basins |
+| `scripts/terrain.py` | Downloads the test basins' terrain, checks it and draws it |
+| `data/test_basins/` | Outlines, yearly peaks, rainfall, USGS flood estimates and terrain checks for the test basins |
 | `docs/` | The [project guide (PDF)](docs/Auto_Watershed_Hydrology_Report_project_guide.pdf), the [method notes](docs/method.md) and the [scope](docs/scope.md) |
 | `tests/` | pytest; run on every push with ruff |
 
 ## Sources
 
-Basin outlines and regression equations: USGS StreamStats. Peak flows: USGS National Water Information System. Flood frequency at the gauges: USGS [SIR 2016-5099](https://pubs.usgs.gov/sir/2016/5099/sir20165099.pdf). Rainfall: NOAA Atlas 14. Soils: USDA NRCS. Methods: NRCS TR-55 and National Engineering Handbook, Part 630.
+Basin outlines and regression equations: USGS StreamStats. Peak flows: USGS National Water Information System. Flood frequency at the gauges: USGS [SIR 2016-5099](https://pubs.usgs.gov/sir/2016/5099/sir20165099.pdf). Terrain: USGS 3D Elevation Program, 1/3 arc-second. Rainfall: NOAA Atlas 14. Soils: USDA NRCS. Methods: NRCS TR-55 and National Engineering Handbook, Part 630.
 
 ## License
 

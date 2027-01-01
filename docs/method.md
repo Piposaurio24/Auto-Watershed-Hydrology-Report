@@ -7,6 +7,14 @@ Sources, by short name:
 - **TR-55**: NRCS, *Urban Hydrology for Small Watersheds*, 2nd ed., June 1986
 - **NEH 4, 9, 10, 15, 16**: NRCS, *National Engineering Handbook*, Part 630, by chapter. Read for these notes: chapter 4 (August 2019), 15 (May 2010) and 16 (March 2007). Chapters 9 and 10 are still to be read.
 
+## 0. Terrain (USGS 3DEP)
+
+`src/hydroreport/dem.py` reads the 1/3 arc-second DEM around the outlet, projects it to the study's State Plane zone with 30 ft cells, converts metres to US survey feet and makes it drain with WhiteboxTools.
+
+- **Breach first, fill what is left.** Each pit is drained by the least costly cut, searched up to 100 cells away. Pits that can't be drained that way are filled.
+- **Look at large edits.** `large_edits` lists every change over 20 ft. A real hollow, such as a quarry, gets drained like a false one, and then its water counts toward the flood when it shouldn't.
+- **File format matters.** WhiteboxTools misreads GeoTIFFs compressed with a predictor and reports no error, so the files are written without one and read back to check. The drained terrain needs 64-bit numbers: 32 bits round away the slight slopes given to flats.
+
 ## 1. Runoff from rainfall (NEH 10, TR-55 chapter 2)
 
     S  = 1000 / CN - 10

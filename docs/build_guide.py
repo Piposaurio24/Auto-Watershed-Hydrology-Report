@@ -2,7 +2,7 @@
 
     python docs/build_guide.py
 
-Needs the packages in requirements.txt and the saved files in data/test_basins/. Draws its figures into docs/figures/
+Needs the packages in requirements.txt and the files saved by scripts/test_basins.py and scripts/terrain.py. Draws its figures into docs/figures/
 first. Rerun it after each step: update the STAGES list (step status, details, checkpoint notes), NEXT_ACTIONS and
 anything in the sections that changed.
 """
@@ -49,6 +49,7 @@ FIG_COVER = FIG_DIR / "guide_hydrographs.png"
 FIG_CN = FIG_DIR / "guide_curve_numbers.png"
 FIG_STORMS = FIG_DIR / "guide_storm_shape.png"
 FIG_BASINS = FIG_DIR / "test_basins.png"  # drawn by scripts/test_basins.py
+FIG_TERRAIN = FIG_DIR / "terrain.png"  # drawn by scripts/terrain.py
 SAVED = ROOT / "data" / "test_basins"
 REPO = "https://github.com/Piposaurio24/Auto-Watershed-Hydrology-Report"
 BOARD = "https://claude.ai/artifact/C7EDRaw2Ki4ikWWhmCinED"
@@ -374,7 +375,7 @@ def listing(text: str) -> Paragraph:
 
 def pipeline_diagram() -> Table:
     boxes = [  # (name, description, built yet?)
-        ("Terrain", "Get and clean<br/>the DEM", False),
+        ("Terrain", "Get and clean<br/>the DEM", True),
         ("Watershed", "Outline, streams,<br/>shape", False),
         ("Ground", "Cover, soils,<br/>curve number", False),
         ("Storm", "Rain depth<br/>and timing", False),
@@ -506,18 +507,29 @@ STAGES = [
             (
                 4,
                 "Get and prepare the DEM",
-                "planned",
+                "done",
                 "Download the ground's elevation around the outlet and make it fit for tracing water.",
                 [
-                    "<b>Data:</b> USGS 3DEP at 1/3 arc-second, about 10 m. Only the needed window of each file is read, not "
-                    "the whole tile.",
-                    "<b>Watch for:</b> nobody knows how big the box must be before the basin is traced. If the basin "
-                    "touches the edge of the box, enlarge it and try again.",
-                    "<b>Watch for:</b> elevations come in metres. Projecting the map to feet doesn't convert them, and a "
-                    "mix makes every slope wrong by a factor of 3.28.",
+                    f"<b>Done:</b> {code('src/hydroreport/dem.py')} reads a 15-mile box of USGS 3DEP elevation around the "
+                    "outlet, about 10 m a cell, turns it into a map in feet with 30 ft cells, and makes it drain. Results are "
+                    f"kept in {code('data/cache/')}, so a second run downloads nothing.",
+                    "<b>Checked:</b> the ground at each outlet is within 10 ft of the gauge's published elevation, no false "
+                    "pits are left, and every basin sits at least 1.9 miles inside its box. The table below has the numbers.",
                     "<b>Breach before filling.</b> A road embankment looks like a dam to the program. Cutting through it, "
-                    "as its culvert does, disturbs the ground less than filling the valley behind it. Lena Gulch will "
-                    "test this.",
+                    "as its culvert does, disturbs the ground less than filling the valley behind it. Under half a percent "
+                    "of each basin's cells changed.",
+                    "<b>Finding: a quarry in Lena Gulch.</b> An open pit about 187 ft deep collects the water of some 227 "
+                    "acres, 4% of the basin. To drain it, the program cut a trench up to 195 ft deep that doesn't exist. In "
+                    "reality that water probably stays in the pit. Step 5 has to decide whether those acres count.",
+                    "<b>So large edits are now reported.</b> The program lists every place it changed by more than 20 ft. The "
+                    "only one in Rock Creek is a false hole a few cells wide, which does no harm.",
+                    "<b>Problem solved:</b> WhiteboxTools misreads, without any error, files saved with a common compression "
+                    "setting (a “predictor”), and the first drained terrain was garbage. The files no longer use it, and the "
+                    "program now stops if WhiteboxTools doesn't read back exactly what was written.",
+                    "<b>Problem solved:</b> some pits came back after draining, because the slopes given to flat ground are "
+                    "too slight for ordinary 32-bit numbers. The drained terrain is saved in 64 bits.",
+                    "<b>Not explained:</b> average slopes come out 8% to 11% steeper than the USGS published. Newer and finer "
+                    "elevation data could do that, but it hasn't been shown. Step 6 looks again.",
                 ],
             ),
             (
@@ -530,6 +542,8 @@ STAGES = [
                     "<b>Watch for:</b> the outlet must be moved onto the stream, but the largest flow within 100 m can "
                     "belong to a bigger river next door. Warn when moving it changes the area a lot.",
                     "<b>Seen already:</b> StreamStats needed Rock Creek's gauge moved 50 m to land on its stream.",
+                    "<b>To decide: the Lena Gulch quarry.</b> Recommended: trace the basin with and without the 227 acres that "
+                    "drain into the pit, report both areas, and leave them out of the flood if the pit has no outlet.",
                     "<b>Test:</b> areas within 5% of StreamStats, and the two outlines drawn over each other. Equal areas "
                     "can hide a boundary that is wrong on both sides.",
                 ],
@@ -544,7 +558,8 @@ STAGES = [
                     "85% of its length, average slope and hypsometric curve.",
                     "<b>Watch for:</b> an outline made of square cells has a perimeter that is too long. Smooth it first, "
                     "or compactness will be wrong.",
-                    "<b>Check:</b> the USGS publishes average slopes of 6.1% for Big Arroyo and 48% for Rock Creek.",
+                    "<b>Check:</b> the USGS publishes average slopes of 6.1% for Big Arroyo and 48% for Rock Creek. Inside "
+                    "StreamStats' outlines, step 4 measured 6.8% and 52%.",
                 ],
             ),
         ],
@@ -555,7 +570,7 @@ STAGES = [
                 "Flow path and streams look right on a map",
                 "Morphometrics table exports",
             ],
-            "Where it stands: not started.",
+            "Where it stands: the terrain is ready. Nothing has been delineated yet.",
         ),
     },
     {
@@ -738,7 +753,8 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
-    "<b>Start step 4:</b> download the terrain for the three basins.",
+    "<b>Start step 5:</b> trace the three watersheds and compare them with StreamStats.",
+    "<b>Decide how to treat the quarry in Lena Gulch</b> (step 5).",
 ]
 
 
@@ -761,6 +777,39 @@ def basin_table() -> list:
                 P(
                     "The basins from StreamStats, at one scale, with a dot at each outlet, and the largest flow of each "
                     "year at the gauge. The flow scales differ. Land cover is from NLCD 2021.",
+                    "small",
+                ),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
+def terrain_table() -> list:
+    """What scripts/terrain.py measured inside each StreamStats outline."""
+    t = pd.read_csv(SAVED / "terrain.csv").set_index("slug")
+    lines = {
+        "Ground at the outlet, gauge": lambda r: f"{r.outlet_ft:,}, {r.gauge_ft:,} ft",
+        "Lowest and highest ground": lambda r: f"{r.lowest_ft:,} and {r.highest_ft:,} ft",
+        "Average slope, published": lambda r: (
+            f"{r.slope_pct:.1f}%, " + ("none" if pd.isna(r.published_slope_pct) else f"{r.published_slope_pct:.1f}%")
+        ),
+        "False pits, before and after": lambda r: f"{r.pits_before:,} and {r.pits_after:,}",
+        "Cells changed": lambda r: f"{r.changed_pct:.2f}%",
+        "Deepest cut": lambda r: f"{r.deepest_cut_ft:.0f} ft",
+    }
+    names = {"big_arroyo": "Big Arroyo", "rock_creek": "Rock Creek", "lena_gulch": "Lena Gulch"}
+    rows = [["Inside the basin", *names.values()]]
+    rows += [[label, *(text(t.loc[slug]) for slug in names)] for label, text in lines.items()]
+    return [
+        KeepTogether([table(rows, [2.0 * inch, 1.5 * inch, 1.5 * inch, 1.5 * inch])]),
+        Spacer(1, 6),
+        KeepTogether(
+            [
+                Image(str(FIG_TERRAIN), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_TERRAIN)),
+                P(
+                    "The downloaded terrain with StreamStats' outlines over it, at one scale. Green is low and white is high, "
+                    "over the range printed above each map. The outlines follow the ridges, which shows that the maps line up.",
                     "small",
                 ),
             ]
@@ -863,8 +912,9 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
         P("Where the project stands", "h1"),
         callout(
             "<b>Started on December 31, 2026.</b> Stage 1 is complete apart from some reading. The scope is set, and three test basins are "
-            "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The package and "
-            "its tests pass here and on GitHub. Nothing has been delineated yet, so there are no results."
+            "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. Step 4 is done: the "
+            "terrain of all three basins is downloaded, checked and ready for tracing water. Nothing has been delineated yet, "
+            "so there are no results."
         ),
         Spacer(1, 6),
         P("What to do next", "h2"),
@@ -1011,7 +1061,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                     "Terrain",
                     "Download the DEM around the outlet, project it, remove false pits.",
                     "USGS 3DEP",
-                    "dem.py",
+                    "dem.py *",
                     "4",
                 ],
                 [
@@ -1119,7 +1169,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             "the decisions made and what turned up."
         ),
     ]
-    extras = {2: basin_table, 10: lambda: storm_shape(storm_peaks), 13: reference_table}
+    extras = {2: basin_table, 4: terrain_table, 10: lambda: storm_shape(storm_peaks), 13: reference_table}
     for stage in STAGES:
         for i, (number, title, status, what, details) in enumerate(stage["steps"]):
             block = step(number, title, status, what, details)
@@ -1136,7 +1186,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             [
                 P("5. Running it yourself", "h1"),
                 P(
-                    "So far the tests, the reference data and this guide can be run. Python 3.13 or newer; 3.15 was tested."
+                    "So far the tests, the reference data, the terrain and this guide can be run. Python 3.13 or newer; 3.15 was tested."
                 ),
                 listing(
                     """
@@ -1146,6 +1196,7 @@ pip install -r requirements.txt
 pip install --no-deps -e .        # the hydroreport package itself
 pytest                            # run the tests
 python scripts/test_basins.py     # fetch the reference data, under a minute
+python scripts/terrain.py         # download and check the terrain
 python docs/build_guide.py        # rebuild this guide
 """
                 ),
@@ -1173,11 +1224,16 @@ print(round(flow.max()), "cfs")
                     [
                         ["Path", "Contents", "Status"],
                         ["docs/", "This guide, build_guide.py, method.md, scope.md and the figures", "Started"],
-                        ["src/hydroreport/", "The program: settings, rainfall, hydrographs, USGS data", "Started"],
+                        [
+                            "src/hydroreport/",
+                            "The program: settings, terrain, rainfall, hydrographs, USGS data",
+                            "Started",
+                        ],
                         ["studies/", "One YAML file per study: outlet, projection, storms, options", "Started"],
                         ["scripts/test_basins.py", "Downloads the reference data and draws the basins", "Done"],
-                        ["data/test_basins/", "Outlines, yearly peaks, rainfall, regression and gauge floods", "Done"],
-                        ["data/cache/", "Downloads, kept out of Git", "Planned"],
+                        ["scripts/terrain.py", "Downloads the terrain, checks it and draws it", "Done"],
+                        ["data/test_basins/", "Outlines, peaks, rainfall, USGS floods and terrain checks", "Done"],
+                        ["data/cache/", "Terrain downloads, kept out of Git", "Started"],
                         ["tests/", "Automated tests (pytest)", "Started"],
                         ["requirements.txt", "The Python packages, at exact versions", "Done"],
                         ["examples/", "A finished report for each test basin", "Planned"],
@@ -1241,6 +1297,8 @@ print(round(flow.max()), "cfs")
                         "<link href='https://pubs.usgs.gov/sir/2009/5136/pdf/SIR09-5136.pdf' color='#257de0'>PDF</link>.",
                         "USGS. <i>StreamStats</i>. <link href='https://streamstats.usgs.gov/' color='#257de0'>Website</link>; "
                         "outlines retrieved December 31, 2026.",
+                        "USGS. <i>3D Elevation Program</i>, 1/3 arc-second DEM, tiles n38w104, n38w105, n39w105 and n40w106; "
+                        "retrieved December 31, 2026.",
                         "USGS. National Water Information System, peak streamflow for Colorado; retrieved December 31, 2026.",
                     ]
                 ),

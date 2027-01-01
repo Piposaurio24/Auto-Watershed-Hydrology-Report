@@ -30,7 +30,7 @@ Things to know about them:
 
 - **Big Arroyo changed.** Its median yearly peak was about 317 cfs through 1999 and 1.3 cfs since. One frequency curve through both halves hides that.
 - **Rock Creek's** two largest floods, 805 and 770 cfs, are about 25 times its median of 32 cfs. The curve number method knows nothing of such a mix of storms.
-- **Lena Gulch** has storm drains that ignore the terrain, so its true boundary may differ from any map. The USGS marks its peaks since 2006 as affected by urban or other land use change.
+- **Lena Gulch** has storm drains that ignore the terrain, so its true boundary may differ from any map. The USGS marks its peaks since 2006 as affected by urban or other land use change. It also contains an open-pit quarry, near 39.7075, -105.2128, that collects the water of about 227 acres (4% of the basin) and probably keeps it.
 
 Considered and not chosen: Kettle Creek (part of its forest burned in 2013), Coal Creek near Plainview (record ends in 1982), Cottonwood Creek (fast-growing suburbs), Goose Creek near Hoyt (only 19 peaks), Weaver Creek (21 peaks, ends in 2003).
 

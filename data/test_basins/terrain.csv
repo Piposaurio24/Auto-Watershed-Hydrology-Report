@@ -1,0 +1,4 @@
+slug,outlet_ft,gauge_ft,slope_pct,published_slope_pct,lowest_ft,highest_ft,margin_miles,pits_before,pits_after,changed_pct,deepest_cut_ft,highest_fill_ft,edits_over_20_ft,tiles,retrieved
+big_arroyo,5298,5288,6.8,6.14,5291,5907,1.9,352,0,0.09,15.5,1.2,,n38w105 n38w104,2026-12-31
+rock_creek,6396,6390,52.0,48.2,6394,10056,3.3,26,0,0.01,33.9,16.8,-34 at 38.7324 -104.8652,n39w105,2026-12-31
+lena_gulch,5609,5610,17.2,,5609,7599,1.9,944,0,0.44,195.3,3.4,-195 at 39.7075 -105.2128; -30 at 39.7114 -105.2078,n40w106,2026-12-31

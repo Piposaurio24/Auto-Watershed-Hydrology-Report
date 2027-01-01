@@ -18,6 +18,7 @@ CHOICES = {
 class Options:
     """Every setting has a default; a study file overrides only what differs."""
 
+    box_km: float = 12.0  # how far the terrain reaches from the outlet, each way
     snap_distance_m: float = 100.0
     stream_threshold_sqmi: float = 0.1
     hydrologic_condition: str = "good"
@@ -30,7 +31,7 @@ class Options:
         for name, allowed in CHOICES.items():
             if getattr(self, name) not in allowed:
                 raise ValueError(f"{name} must be one of {', '.join(allowed)}, not {getattr(self, name)!r}")
-        for name in ("snap_distance_m", "stream_threshold_sqmi", "ia_ratio", "peak_rate_factor"):
+        for name in ("box_km", "snap_distance_m", "stream_threshold_sqmi", "ia_ratio", "peak_rate_factor"):
             if not getattr(self, name) > 0:
                 raise ValueError(f"{name} must be above zero")
 
