@@ -5,7 +5,7 @@ What each calculation does, where it comes from, and what to watch for. Units ar
 Sources, by short name:
 
 - **TR-55**: NRCS, *Urban Hydrology for Small Watersheds*, 2nd ed., June 1986
-- **NEH 4, 9, 10, 15, 16**: NRCS, *National Engineering Handbook*, Part 630, by chapter. Read for these notes: chapter 4 (August 2019), 15 (May 2010) and 16 (March 2007). Chapters 9 and 10 are still to be read.
+- **NEH 4, 9, 10, 15, 16**: NRCS, *National Engineering Handbook*, Part 630, by chapter. Read for these notes: chapter 4 (August 2019), 9 (July 2004), 15 (May 2010) and 16 (March 2007). Chapter 10 is still to be read.
 
 ## 1. Terrain (USGS 3DEP)
 
@@ -50,10 +50,25 @@ P is the rain so far, Q the runoff so far, S the most the ground can hold back a
 
 ## 5. Curve number (TR-55 table 2-2, NEH 9)
 
-One value per combination of land cover and hydrologic soil group, weighted by area.
+One value per combination of land cover and hydrologic soil group, weighted by area. `src/hydroreport/cover.py` holds the tables and matches each NLCD class to a row:
+
+| NLCD class | TR-55 row |
+|---|---|
+| Grassland | Herbaceous (2-2d) |
+| Shrubland | Set by the study: `shrub_cover` |
+| Evergreen forest | Woods (2-2c), or pinyon-juniper: `evergreen_cover` |
+| Deciduous forest | Oak-aspen (2-2d) |
+| Mixed forest, woody wetlands | Woods |
+| Developed, all four | Open space in good condition, plus pavement at CN 98 from the impervious layer |
+| Barren | Fallow, bare soil |
+| Pasture; crops | Pasture; small grain in straight rows |
+| Emergent wetlands; water | Meadow; CN 98 |
+
+- **Shrubland differs by place.** Big Arroyo's is mostly juniper (LANDFIRE), Rock Creek's a mix in which Gambel oak is the main shrub, Lena Gulch's grass with about 14% shrubs, so they use pinyon-juniper, oak-aspen and herbaceous.
+- **Conifer forest has no semiarid row.** "Woods" comes from wetter regions. Rock Creek is 93% evergreen, so its curve number rests on that row.
 
 - **Semiarid land has its own table.** Table 2-2d covers herbaceous range, oak-aspen, pinyon-juniper, sagebrush and desert shrub. Table 2-2c's "pasture, grassland or range" is for humid regions. Table 2-2d has no group A values except for desert shrub, so a rule is needed for group A.
-- **"Good" condition is a strong assumption on the plains.** In table 2-2d it means more than 70% ground cover. For herbaceous range on group B soil, good is CN 62 and fair (30 to 70% cover) is CN 71. **Decided:** fair for Big Arroyo, good elsewhere.
+- **"Good" condition is a strong assumption on the plains.** In table 2-2d it means more than 70% ground cover. For herbaceous range on group B soil, good is CN 62 and fair (30 to 70% cover) is CN 71. **Decided:** fair for Big Arroyo, good elsewhere. Satellite estimates (Rangeland Analysis Platform, 1986–2024) put Big Arroyo's grassland at 66 to 84% cover, median 75.5%, with an error of about 10 points. That leans toward good without settling it. Fair stays, as the cautious side, and step 9 gives both.
 - **Don't count pavement twice.** TR-55's urban districts already include their pavement. Use either those, or the impervious layer with CN 98 plus open space for the rest.
 - Dual soil groups (A/D, B/D, C/D) count as D unless the land is drained.
 

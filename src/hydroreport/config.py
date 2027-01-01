@@ -9,6 +9,8 @@ import yaml
 
 CHOICES = {
     "hydrologic_condition": ("poor", "fair", "good"),
+    "shrub_cover": ("herbaceous", "oak_aspen", "pinyon_juniper", "sagebrush", "desert_shrub"),
+    "evergreen_cover": ("woods", "pinyon_juniper"),
     "amc": ("I", "II", "III"),
     "rainfall_distribution": ("type_ii", "atlas14"),
 }
@@ -22,6 +24,8 @@ class Options:
     snap_distance_m: float = 100.0
     stream_threshold_sqmi: float = 0.1
     hydrologic_condition: str = "good"
+    shrub_cover: str = "herbaceous"  # the TR-55 row for shrubland, which means something else in each place
+    evergreen_cover: str = "woods"  # the TR-55 row for evergreen forest
     amc: str = "II"
     ia_ratio: float = 0.2
     rainfall_distribution: str = "atlas14"

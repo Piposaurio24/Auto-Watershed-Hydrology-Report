@@ -40,7 +40,7 @@ from reportlab.platypus import (
 )
 from reportlab.platypus.tableofcontents import TableOfContents
 
-from hydroreport import hydro, rain
+from hydroreport import cover, hydro, rain
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "Auto_Watershed_Hydrology_Report_project_guide.pdf"
@@ -52,6 +52,7 @@ FIG_BASINS = FIG_DIR / "test_basins.png"  # drawn by scripts/test_basins.py
 FIG_TERRAIN = FIG_DIR / "terrain.png"  # drawn by scripts/terrain.py
 FIG_WATERSHEDS = FIG_DIR / "watersheds.png"  # drawn by scripts/watersheds.py
 FIG_HYPSOMETRIC = FIG_DIR / "hypsometric.png"  # drawn by scripts/morphometrics.py
+FIG_COVER_MAP = FIG_DIR / "land_cover.png"  # drawn by scripts/landcover.py
 SAVED = ROOT / "data" / "test_basins"
 REPO = "https://github.com/Piposaurio24/Auto-Watershed-Hydrology-Report"
 BOARD = "https://claude.ai/artifact/C7EDRaw2Ki4ikWWhmCinED"
@@ -439,7 +440,7 @@ STAGES = [
                 [
                     "<b>Drafted:</b> the notes cover runoff, curve numbers, rainfall, time of concentration, the unit "
                     "hydrograph and what the results are checked against. Every equation in them was compared with TR-55 "
-                    "or the handbook chapter it comes from, except those of chapters 9 and 10.",
+                    "or the handbook chapter it comes from, except those of chapter 10.",
                     "<b>Finding:</b> the handbook says to stop using the Type II storm with Atlas 14 rainfall, which the "
                     "plan had called for. See step 10.",
                     "<b>Finding:</b> TR-55 lets sheet flow run 300 ft; the 2010 handbook cut that to 100 ft. The plan "
@@ -604,16 +605,26 @@ STAGES = [
             (
                 7,
                 "Land cover",
-                "planned",
+                "done",
                 "Find what covers the ground, and match each kind to a row of TR-55's tables.",
                 [
-                    "<b>Data:</b> NLCD 2021 land cover and impervious surface, 30 m cells. The download service was tried "
-                    "while choosing the basins, and it works.",
-                    "<b>Decided: fair condition for Big Arroyo.</b> The plan assumed good everywhere. On rangeland that means more than "
-                    "70% of the ground is covered, which is a lot to assume for the southeastern plains. On group B soil it "
-                    "is the difference between CN 62 and CN 71. The other two basins keep good.",
-                    "<b>Watch for:</b> TR-55's urban rows already include pavement. Using them together with the "
-                    "impervious layer counts it twice.",
+                    f"<b>Done:</b> {code('src/hydroreport/cover.py')} downloads the NLCD 2021 land cover and impervious surface, "
+                    "lays them on the terrain's cells and matches each class to a TR-55 row. The table and map below show them.",
+                    "<b>Checked:</b> the shares agree with a separate count on the original 30 m cells. The curve numbers typed "
+                    "from TR-55 match its text and that of handbook chapter 9, which repeats them.",
+                    "<b>Finding: “shrubland” isn't one thing.</b> LANDFIRE, the federal vegetation map, puts more than half of Big "
+                    "Arroyo's under juniper. Rock Creek's is a mix of pine, oak and juniper, with Gambel oak the main shrub. In Lena Gulch, satellite "
+                    "estimates give 14% shrubs among some 60% grass. On group C soil in good condition their curve numbers are "
+                    "61, 41 and 74, so each study names its own row.",
+                    "<b>Forest:</b> Rock Creek's pine and fir use TR-55's “Woods”, made for wetter regions, because its "
+                    "semiarid table has no row for them. That one choice covers 93% of the basin.",
+                    "<b>Fair condition at Big Arroyo was tested.</b> TR-55 calls range good above 70% ground cover. Satellite "
+                    "estimates for 1986–2024 put the grassland at 66% to 84%, with a median of 75.5%, and above 70% in 34 of the 39 "
+                    "years. Their error is about 10 points, so the measurements lean toward good without settling it. On group B "
+                    "soil, fair gives 52% more runoff than good from the 100-year rain.",
+                    "<b>Decided:</b> keep fair, the cautious side, and have step 9 work out both, so the report shows what the choice is worth.",
+                    "<b>Pavement is counted once.</b> Developed land takes its paved share from the impervious layer, at CN 98, and "
+                    "the rest counts as lawn in good condition. TR-55's own urban rows, which already include pavement, aren't used.",
                 ],
             ),
             (
@@ -778,7 +789,7 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
-    "<b>Start step 7:</b> download the land cover and match it to TR-55's tables.",
+    "<b>Start step 8:</b> download the soils and their hydrologic groups.",
 ]
 
 
@@ -909,6 +920,33 @@ def shape_table() -> list:
     ]
 
 
+def cover_table() -> list:
+    """Each basin's land cover, from scripts/landcover.py, and the TR-55 row that stands for it."""
+    t = pd.read_csv(SAVED / "land_cover.csv")
+    rows = [["Land cover", "Big Arroyo", "Rock Creek", "Lena Gulch", "TR-55 row"]]
+    slugs = ("big_arroyo", "rock_creek", "lena_gulch")
+    shares = t.pivot(index="nlcd", columns="slug", values="share_pct").fillna(0)
+    for number, share in shares[shares.max(axis=1) >= 0.5].iterrows():
+        here = t[t.nlcd == number].set_index("slug")
+        names = list(dict.fromkeys(cover.LABELS[here.tr55_row[s]] for s in slugs if share[s] >= 0.05))
+        cells = [f"{share[s]:.1f}%" if share[s] >= 0.05 else "—" for s in slugs]
+        rows.append([cover.CLASSES[number].name, *cells, "; ".join(names)])
+    return [
+        KeepTogether([table(rows, [1.75 * inch, 0.85 * inch, 0.85 * inch, 0.85 * inch, 2.2 * inch])]),
+        P(
+            "Classes under 0.5% in every basin are left out. Where basins differ, rows are in the basins' order.",
+            "small",
+        ),
+        KeepTogether(
+            [
+                Image(str(FIG_COVER_MAP), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_COVER_MAP)),
+                P("NLCD 2021 land cover, at one scale. The land outside each watershed is faded.", "small"),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
 def storm_shape(peaks: tuple[float, float]) -> list:
     return [
         KeepTogether(
@@ -1005,8 +1043,8 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             "<b>Started on December 31, 2026.</b> Stage 1 is complete apart from some reading. The scope is set, and three test basins are "
             "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The terrain "
             "of all three basins is ready and their watersheds are traced. Two match StreamStats within 2%. Lena Gulch is "
-            "6.3% smaller, mostly in its suburbs. Their shape and steepness are measured, which completes stage 2. There are "
-            "no curve numbers or floods yet."
+            "6.3% smaller, mostly in its suburbs. Their shape and steepness are measured, which completes stage 2. "
+            "Their land cover is mapped and matched to TR-55. There are no curve numbers or floods yet."
         ),
         Spacer(1, 6),
         P("What to do next", "h2"),
@@ -1017,7 +1055,8 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                 "<b>The three test basins are agreed:</b> Big Arroyo, Rock Creek and Lena Gulch (step 2).",
                 "<b>Storms are built from each site's Atlas 14 rainfall,</b> not the Type II pattern the plan named, which the "
                 "NRCS handbook says to stop using here. Type II stays as an option (step 10).",
-                "<b>Rangeland at Big Arroyo counts as fair condition,</b> not good (step 7). The other basins keep good.",
+                "<b>Rangeland at Big Arroyo counts as fair condition,</b> not good. The other basins keep good. New measurements put it "
+                "close to the line between the two, so step 9 works out both (step 7).",
                 "<b>Lena Gulch's area is accepted at 6.3% below StreamStats,</b> as a stated limit of terrain in towns (step 5).",
                 "<b>The quarry's 227 acres stay out of Lena Gulch's flood,</b> since their water can't reach the gauge (step 5).",
                 "<b>The outlet snaps to the nearest stream,</b> not the largest one in reach (step 5).",
@@ -1170,7 +1209,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                     "Ground",
                     "Combine land cover and soils into a curve number for each cell, and average them.",
                     "NLCD 2021<br/>SSURGO",
-                    "cn.py",
+                    "cover.py *<br/>cn.py",
                     "7–9",
                 ],
                 ["Storm", "Look up 24-hour depths and spread them over the day.", "NOAA Atlas 14", "rain.py *", "10"],
@@ -1269,6 +1308,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
         4: terrain_table,
         5: watershed_table,
         6: shape_table,
+        7: cover_table,
         10: lambda: storm_shape(storm_peaks),
         13: reference_table,
     }
@@ -1288,7 +1328,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             [
                 P("5. Running it yourself", "h1"),
                 P(
-                    "So far the tests, the reference data, the terrain, the watersheds, their measures and this guide can be run. Python 3.13 or newer; 3.15 was tested."
+                    "So far the tests, the reference data, the terrain, the watersheds, their measures and land cover, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
                 ),
                 listing(
                     """
@@ -1301,6 +1341,7 @@ python scripts/test_basins.py     # fetch the reference data, under a minute
 python scripts/terrain.py         # download and check the terrain
 python scripts/watersheds.py      # trace the watersheds, under a minute
 python scripts/morphometrics.py   # measure them, under a minute
+python scripts/landcover.py       # map their land cover, under a minute
 python docs/build_guide.py        # rebuild this guide
 """
                 ),
@@ -1330,7 +1371,7 @@ print(round(flow.max()), "cfs")
                         ["docs/", "This guide, build_guide.py, method.md, scope.md and the figures", "Started"],
                         [
                             "src/hydroreport/",
-                            "The program: settings, terrain, watersheds, shape, rainfall, hydrographs, USGS data",
+                            "The program: settings, terrain, watersheds, shape, land cover, rainfall, hydrographs, USGS data",
                             "Started",
                         ],
                         ["studies/", "One YAML file per study: outlet, projection, storms, options", "Started"],
@@ -1338,12 +1379,13 @@ print(round(flow.max()), "cfs")
                         ["scripts/terrain.py", "Downloads the terrain, checks it and draws it", "Done"],
                         ["scripts/watersheds.py", "Traces the watersheds and compares them with StreamStats", "Done"],
                         ["scripts/morphometrics.py", "Measures the watersheds and draws their curves", "Done"],
+                        ["scripts/landcover.py", "Maps the land cover and matches it to TR-55", "Done"],
                         [
                             "data/test_basins/",
                             "Outlines, peaks, rainfall, USGS floods and the results so far",
                             "Started",
                         ],
-                        ["data/cache/", "Terrain downloads, kept out of Git", "Started"],
+                        ["data/cache/", "Terrain and land cover downloads, kept out of Git", "Started"],
                         ["tests/", "Automated tests (pytest)", "Started"],
                         ["requirements.txt", "The Python packages, at exact versions", "Done"],
                         ["examples/", "A finished report for each test basin", "Planned"],
@@ -1395,7 +1437,9 @@ print(round(flow.max()), "cfs")
                         "<link href='https://damtoolbox.org/images/2/20/NEH15.pdf' color='#257de0'>PDF</link>; chapter 16, "
                         "Hydrographs (2007), "
                         "<link href='https://directives.nrcs.usda.gov/sites/default/files2/1720461096/Chapter%2016%20-%20Hydrographs.pdf' "
-                        "color='#257de0'>PDF</link>. Chapters 9 and 10 are still to be read.",
+                        "color='#257de0'>PDF</link>; chapter 9, Hydrologic Soil-Cover Complexes (2004), "
+                        "<link href='https://www.damtoolbox.org/images/0/04/NEH9.pdf' color='#257de0'>PDF</link>. Chapter 10 is "
+                        "still to be read.",
                         "NOAA (2013). <i>Atlas 14: Precipitation-Frequency Atlas of the United States</i>, Volume 8, Version 2. "
                         "<link href='https://hdsc.nws.noaa.gov/pfds/' color='#257de0'>Data server</link>.",
                         "USGS (2016). <i>Paleoflood Investigations to Improve Peak-Streamflow Regional-Regression Equations for "
@@ -1409,6 +1453,13 @@ print(round(flow.max()), "cfs")
                         "outlines retrieved December 31, 2026.",
                         "USGS. <i>3D Elevation Program</i>, 1/3 arc-second DEM, tiles n38w104, n38w105, n39w105 and n40w106; "
                         "retrieved December 31, 2026.",
+                        "USGS and partners. <i>National Land Cover Database 2021</i>, land cover and impervious surface; "
+                        "<link href='https://www.mrlc.gov/' color='#257de0'>MRLC</link>, retrieved January 1, 2027.",
+                        "LANDFIRE 2023 Existing Vegetation Type. <link href='https://landfire.gov/' color='#257de0'>Website</link>. "
+                        "Used to decide what each basin's shrubland is.",
+                        "University of Montana and USDA. <i>Rangeland Analysis Platform</i>, vegetation cover version 3, 1986–2024. "
+                        "<link href='https://rangelands.app/' color='#257de0'>Website</link>. The error quoted for bare ground is from "
+                        "<link href='https://pubs.usgs.gov/publication/70263798' color='#257de0'>Harrison and others (2025)</link>.",
                         "USGS. National Water Information System, peak streamflow for Colorado; retrieved December 31, 2026.",
                     ]
                 ),

@@ -1,0 +1,29 @@
+slug,nlcd,name,acres,share_pct,contributing_share_pct,impervious_pct,tr55_row,condition
+big_arroyo,71,Grassland,6554.19,65.1,65.1,0.02,herbaceous,fair
+big_arroyo,52,Shrubland,3028.57,30.08,30.08,0.13,pinyon_juniper,fair
+big_arroyo,42,Evergreen forest,481.82,4.79,4.79,0.0,pinyon_juniper,fair
+big_arroyo,95,Emergent wetlands,2.07,0.02,0.02,0.0,meadow,any
+big_arroyo,23,"Developed, medium intensity",0.5,0.0,0.0,61.5,open_space,good
+big_arroyo,21,"Developed, open space",0.25,0.0,0.0,1.0,open_space,good
+big_arroyo,22,"Developed, low intensity",0.21,0.0,0.0,39.0,open_space,good
+rock_creek,42,Evergreen forest,4037.54,93.09,93.09,0.18,woods,good
+rock_creek,41,Deciduous forest,146.98,3.39,3.39,0.04,oak_aspen,good
+rock_creek,52,Shrubland,102.87,2.37,2.37,0.39,oak_aspen,good
+rock_creek,71,Grassland,22.5,0.52,0.52,9.98,herbaceous,good
+rock_creek,43,Mixed forest,11.61,0.27,0.27,0.02,woods,good
+rock_creek,21,"Developed, open space",9.48,0.22,0.22,3.87,open_space,good
+rock_creek,90,Woody wetlands,5.54,0.13,0.13,2.77,woods,good
+rock_creek,95,Emergent wetlands,0.5,0.01,0.01,8.04,meadow,any
+lena_gulch,52,Shrubland,1245.89,23.62,22.34,0.0,herbaceous,good
+lena_gulch,23,"Developed, medium intensity",987.46,18.72,19.55,63.91,open_space,good
+lena_gulch,71,Grassland,911.98,17.29,16.67,0.0,herbaceous,good
+lena_gulch,22,"Developed, low intensity",908.86,17.23,17.98,35.98,open_space,good
+lena_gulch,24,"Developed, high intensity",417.42,7.91,8.26,87.55,open_space,good
+lena_gulch,42,Evergreen forest,382.19,7.25,7.3,0.0,woods,good
+lena_gulch,21,"Developed, open space",342.69,6.5,6.71,8.13,open_space,good
+lena_gulch,31,Barren land,33.16,0.63,0.36,0.0,bare_soil,any
+lena_gulch,90,Woody wetlands,21.01,0.4,0.42,0.0,woods,good
+lena_gulch,11,Open water,9.34,0.18,0.11,0.0,water,any
+lena_gulch,95,Emergent wetlands,8.57,0.16,0.17,0.0,meadow,any
+lena_gulch,41,Deciduous forest,5.02,0.1,0.1,0.0,oak_aspen,good
+lena_gulch,43,Mixed forest,1.57,0.03,0.03,0.0,woods,good

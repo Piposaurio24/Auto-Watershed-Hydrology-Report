@@ -8,3 +8,5 @@ crs: 2233  # Colorado State Plane, US survey feet
 storms: [2, 5, 10, 25, 50, 100]
 options:  # the other defaults are in src/hydroreport/config.py
   hydrologic_condition: fair  # good would mean over 70% ground cover, too much to assume on these plains
+  shrub_cover: pinyon_juniper  # LANDFIRE maps over half of the shrubland as juniper
+  evergreen_cover: pinyon_juniper

@@ -37,8 +37,10 @@ def test_saved_peaks_and_rain_cover_every_gauge():
 
 def test_big_arroyo_is_fair_rangeland_and_the_rest_keep_the_defaults():
     options = {load_study(p).slug: load_study(p).options for p in STUDIES}
-    assert options.pop("big_arroyo") == Options(hydrologic_condition="fair", rainfall_distribution="atlas14")
-    assert set(options.values()) == {Options()}
+    juniper = {"shrub_cover": "pinyon_juniper", "evergreen_cover": "pinyon_juniper"}
+    assert options["big_arroyo"] == Options(hydrologic_condition="fair", rainfall_distribution="atlas14", **juniper)
+    assert options["rock_creek"] == Options(shrub_cover="oak_aspen")
+    assert options["lena_gulch"] == Options()
 
 
 def test_a_misspelled_option_is_refused(tmp_path):

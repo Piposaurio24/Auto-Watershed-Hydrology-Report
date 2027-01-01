@@ -6,4 +6,5 @@ outlet:  # on StreamStats' stream cell, at the gauge
   lon: -104.846639
 crs: 2232  # Colorado State Plane, US survey feet
 storms: [2, 5, 10, 25, 50, 100]
-options: {}  # the defaults are in src/hydroreport/config.py
+options:  # the other defaults are in src/hydroreport/config.py
+  shrub_cover: oak_aspen  # LANDFIRE: a mix, with Gambel oak the main shrub
