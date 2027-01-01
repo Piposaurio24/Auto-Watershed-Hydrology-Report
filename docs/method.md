@@ -81,7 +81,7 @@ One value per combination of land cover and hydrologic soil group, weighted by a
 
 ## 6. Design rainfall (NEH 4, NOAA Atlas 14 volume 8)
 
-24-hour depths at the basin's centroid, 2- to 100-year.
+Atlas 14 depths for 5 minutes to 24 hours, 2- to 100-year (partial duration series), averaged over about 14 points spread across the basin. The average is within 1% of the value at the centroid in all three test basins. `data/test_basins/rain.csv` holds the centroid values.
 
 **Decided: the storm is built from the site's own Atlas 14 depths.** The plan called for the Type II distribution. NEH 4 (page 4-27) says that using it with Atlas 14 depths "could introduce errors", and concludes that its use "be discontinued in areas covered by NOAA Atlas 14 data". Colorado is covered. The share of the 24-hour depth that falls in the wettest hour shows why:
 
@@ -91,9 +91,21 @@ One value per combination of land cover and hydrologic soil group, weighted by a
 | Rock Creek | 0.47 | 0.48 | 0.45 | 0.45 |
 | Lena Gulch | 0.39 | 0.44 | 0.47 | 0.45 |
 
-Both are written in `src/hydroreport/rain.py`: `type_ii`, and `nested`, which builds the storm from the site's own Atlas 14 depths. The study option `rainfall_distribution` picks one: `atlas14`, the default, or `type_ii`, for comparison with older studies.
+**Building the storm** (`src/hydroreport/rain.py`):
 
-**Areal reduction.** Atlas 14 gives depths at a point, and a storm's average over a large basin is lower. The report should say whether a reduction was applied, above all for Big Arroyo (15.5 sq mi).
+1. *Smooth the depths* (NEH 4, 630.0406). Atlas 14 analyses each duration by itself, which can leave kinks. The rate at which rain is added from one duration to the next is made to follow one straight line on log paper from 5 minutes to 1 hour and another from there to 24 hours. The 1-hour and 24-hour depths are kept. The handbook says the fit minimises the differences in rate, but its printed examples only come out by minimising the differences in depth, so that is what the code does.
+2. *Reduce them for area*, below.
+3. *Nest them* (NEH 4, 630.0407, as in WinTR-20): every duration centred on noon, joined by the handbook's curves in steps of 0.1 hour. `tests/test_rain.py` checks this against figures 4-65 to 4-69. The study option `rainfall_distribution` picks one: `atlas14`, the default, or `type_ii`, for comparison with older studies.
+
+**Areal reduction (decided: applied).** Atlas 14 gives depths at a point, and a storm's average over a basin is lower. Its manual (volume 8, section 4.6) says to multiply the average of the points by a factor, and names Weather Bureau Technical Paper 29:
+
+    factor = 1 - exp(-1.1 D^0.25) + exp(-1.1 D^0.25 - 0.01 A)      D in hours, A in sq mi
+
+- At Big Arroyo it is 0.95 for 1 hour and 0.99 for 24 hours. TP-29 has no curve under 30 minutes, so shorter bursts get the 30-minute factor.
+- The curves are from the 1950s and mostly wetter places. Storms on the plains can be smaller, which would mean a larger reduction.
+- Many manuals skip the reduction below 5 or 10 sq mi. Here it is applied at every size, so there is no jump. The study option `areal_reduction: false` turns it off.
+
+**Uncertainty.** The 90% confidence range of the 100-year, 24-hour depth runs from about 25% below to 35% above the estimate in all three basins.
 
 ## 7. Time of concentration (NEH 15)
 

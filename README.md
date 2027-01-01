@@ -4,7 +4,7 @@
 
 **Pick a point on a stream and get a hydrology study back:** the watershed above it, its shape and slope, a curve number from its land cover and soils, and the flood it would send down in the 2- to 100-year storms.
 
-> **Status: early.** The program traces and measures the three test watersheds and works out their curve numbers from land cover and soils, and its runoff and hydrograph equations are written and tested. Floods and the report are still to come. This is an academic tool, not for design.
+> **Status: early.** The program traces and measures the three test watersheds and works out their curve numbers and design storms, and its runoff and hydrograph equations are written and tested. Floods and the report are still to come. This is an academic tool, not for design.
 
 ![The three test basins, drawn to the same scale, and each one's yearly peak flows](docs/figures/test_basins.png)
 
@@ -50,6 +50,7 @@ python scripts/morphometrics.py   # measure their shape and slope, under a minut
 python scripts/landcover.py       # map their land cover, under a minute
 python scripts/soils.py           # map their soils, under a minute
 python scripts/curve_numbers.py   # work out their curve numbers, under a minute
+python scripts/storms.py          # build their design storms, under a minute
 python docs/build_guide.py        # rebuild the project guide
 ```
 
@@ -66,6 +67,7 @@ python docs/build_guide.py        # rebuild the project guide
 | `scripts/landcover.py` | Maps the test basins' land cover and matches it to TR-55's tables |
 | `scripts/soils.py` | Maps the test basins' hydrologic soil groups |
 | `scripts/curve_numbers.py` | Combines cover and soil into the test basins' curve numbers |
+| `scripts/storms.py` | Builds the test basins' design storms |
 | `data/test_basins/` | Reference data for the test basins, and the results so far |
 | `docs/` | The [project guide (PDF)](docs/Auto_Watershed_Hydrology_Report_project_guide.pdf), the [method notes](docs/method.md) and the [scope](docs/scope.md) |
 | `tests/` | pytest; run on every push with ruff |

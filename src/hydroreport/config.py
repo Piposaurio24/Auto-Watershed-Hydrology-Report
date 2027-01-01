@@ -32,6 +32,7 @@ class Options:
     amc: str = "II"
     ia_ratio: float = 0.2
     rainfall_distribution: str = "atlas14"
+    areal_reduction: bool = True  # a storm's average over a basin is less than its depth at a point
     peak_rate_factor: float = 484.0
 
     def __post_init__(self) -> None:

@@ -55,6 +55,7 @@ FIG_HYPSOMETRIC = FIG_DIR / "hypsometric.png"  # drawn by scripts/morphometrics.
 FIG_COVER_MAP = FIG_DIR / "land_cover.png"  # drawn by scripts/landcover.py
 FIG_SOILS = FIG_DIR / "soils.png"  # drawn by scripts/soils.py
 FIG_CN_MAP = FIG_DIR / "curve_numbers.png"  # drawn by scripts/curve_numbers.py
+FIG_RAIN = FIG_DIR / "storms.png"  # drawn by scripts/storms.py
 SAVED = ROOT / "data" / "test_basins"
 REPO = "https://github.com/Piposaurio24/Auto-Watershed-Hydrology-Report"
 BOARD = "https://claude.ai/artifact/C7EDRaw2Ki4ikWWhmCinED"
@@ -79,7 +80,7 @@ def demo_flow(years: int, shape: str) -> tuple[np.ndarray, np.ndarray, np.ndarra
     depths = table[(table.gauge == DEMO_GAUGE) & (table.years == years)].sort_values("hours").depth_in.to_numpy()
     step = hydro.storm_step(DEMO_TC)
     hours = np.arange(0, 24 + step / 2, step)
-    fallen = depths[-1] * (rain.type_ii(hours) if shape == "type_ii" else rain.nested(hours, depths))
+    fallen = depths[-1] * (rain.type_ii(hours) if shape == "type_ii" else rain.centred(hours, rain.smooth(depths)))
     flow = hydro.hydrograph(fallen, DEMO_AREA, DEMO_CN, DEMO_TC, step)
     return np.arange(len(flow)) * step, fallen, flow
 
@@ -106,7 +107,7 @@ def draw_cover_figure() -> dict[int, float]:
     fig, (top, ax) = plt.subplots(2, 1, figsize=(7.4, 4.5), dpi=220, sharex=True, height_ratios=(1, 2.6))
     peaks = {}
     for years, shade in ((100, "#174f91"), (10, "#257de0"), (2, "#8fbaf0")):
-        t, fallen, flow = demo_flow(years, "nested")
+        t, fallen, flow = demo_flow(years, "atlas14")
         peaks[years] = float(flow.max())
         ax.plot(t, flow, color=shade, lw=2, label=f"{years}-year storm: peak {flow.max():,.0f} cfs")
         if years == 100:
@@ -153,7 +154,7 @@ def draw_storm_figure() -> tuple[float, float]:
     """Two ways to spread the same 100-year depth, and the flood each makes. Returns the two peaks."""
     fig, (left, right) = plt.subplots(1, 2, figsize=(7.4, 3.0), dpi=220)
     peaks = []
-    for shape, name, color in (("type_ii", "Type II", "#257de0"), ("nested", "Atlas 14 at the site", "#c4472b")):
+    for shape, name, color in (("type_ii", "Type II", "#257de0"), ("atlas14", "Atlas 14 at the site", "#c4472b")):
         t, fallen, flow = demo_flow(100, shape)
         left.plot(t[: len(fallen)], fallen, color=color, lw=2, label=name)
         right.plot(t, flow, color=color, lw=2, label=f"{flow.max():,.0f} cfs")
@@ -383,7 +384,7 @@ def pipeline_diagram() -> Table:
         ("Terrain", "Get and clean<br/>the DEM", True),
         ("Watershed", "Outline, streams,<br/>shape", True),
         ("Ground", "Cover, soils,<br/>curve number", True),
-        ("Storm", "Rain depth<br/>and timing", False),
+        ("Storm", "Rain depth<br/>and timing", True),
         ("Flood", "Tc, runoff,<br/>hydrograph", False),
         ("Report", "Tables, maps,<br/>document", False),
     ]
@@ -692,17 +693,26 @@ STAGES = [
             (
                 10,
                 "Design rainfall",
-                "planned",
+                "done",
                 "Look up how much rain falls in 24 hours, from the 2- to the 100-year storm, and spread it over the day.",
                 [
-                    f"<b>Ready:</b> {code('src/hydroreport/rain.py')} reads NOAA Atlas 14 at any point and can spread the rain "
-                    "both ways described here.",
+                    f"<b>Done:</b> {code('src/hydroreport/rain.py')} averages NOAA Atlas 14 over the basin and builds a 24-hour storm "
+                    "for each return period. The table and figure below show them.",
+                    "<b>Checked:</b> the storm is built by the NRCS's own recipe (handbook chapter 4). Fed the handbook's example "
+                    "for Columbus, Ohio, it gives the printed table.",
                     "<b>Decided: the site's own storm, not Type II.</b> The plan named Type II. The handbook "
                     "(chapter 4, page 4-27) concludes that its use should “be discontinued in areas covered by NOAA "
-                    "Atlas 14 data”, and Colorado is covered. The figure below shows what is at stake.",
-                    "<b>Type II stays as an option,</b> since older studies and many reviewers still use it.",
-                    "<b>Watch for:</b> Atlas 14 gives rain at a point. Averaged over a basin the size of Big Arroyo it is "
-                    "less, so the report must say whether it was reduced.",
+                    "Atlas 14 data”, and Colorado is covered. The last figure below shows what is at stake. Type II stays as an "
+                    "option, since older studies and many reviewers still use it.",
+                    "<b>Smoothed first.</b> Atlas 14 works out each duration by itself, so they don't fit together evenly. The "
+                    "handbook recommends smoothing them. The 1-hour and 24-hour depths stay the same, and the others move by "
+                    "up to 10%.",
+                    "<b>Decided: reduced for area.</b> A storm's average over a basin is less than its depth at a point. Atlas 14's "
+                    "manual points to the Weather Bureau's 1950s curves. At Big Arroyo they take 5% off the wettest hour and "
+                    "1% off the day; at the smaller two, about 2% and under 1%. It can be turned off.",
+                    "<b>Finding: the rain itself is uncertain.</b> NOAA's 90% range for Big Arroyo's 100-year day is 3.4 to 6.1 "
+                    "inches around 4.56. That outweighs every choice made here.",
+                    "<b>Watch for:</b> NOAA is preparing Atlas 15, which will replace Atlas 14. Check for it before reusing the program.",
                 ],
             ),
             (
@@ -812,7 +822,7 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
-    "<b>Start step 10:</b> build the design storms.",
+    "<b>Start step 11:</b> work out the time of concentration.",
 ]
 
 
@@ -1049,6 +1059,37 @@ def curve_table() -> list:
     ]
 
 
+def rain_table() -> list:
+    """Design depths and Atlas 14's own range, from scripts/storms.py."""
+    t = pd.read_csv(SAVED / "design_rain.csv").round({"hours": 4}).set_index(["slug", "years", "hours"])
+    rows = [["Rain (in)", "Big Arroyo", "Rock Creek", "Lena Gulch"]]
+    for years in (2, 10, 100):
+        for hours, label in ((1, "wettest hour"), (24, "whole day")):
+            cells = [t.loc[(slug, years, hours)] for slug in ("big_arroyo", "rock_creek", "lena_gulch")]
+            rows.append(
+                [
+                    f"{years}-year, {label}",
+                    *(f"{c.design_in:.2f}  ({c.atlas14_in:.2f}: {c.lower_in:.2f}–{c.upper_in:.2f})" for c in cells),
+                ]
+            )
+    return [
+        KeepTogether(
+            [
+                table(rows, [1.6 * inch, 1.65 * inch, 1.65 * inch, 1.65 * inch]),
+                Spacer(1, 3),
+                P("Used in the storm. In brackets, Atlas 14 at a point and its 90% confidence range.", "small"),
+            ]
+        ),
+        KeepTogether(
+            [
+                Image(str(FIG_RAIN), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_RAIN)),
+                P("The design storms. Most of the rain falls around noon, more of it at Big Arroyo.", "small"),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
 def storm_shape(peaks: tuple[float, float]) -> list:
     return [
         KeepTogether(
@@ -1146,7 +1187,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The terrain "
             "of all three basins is ready and their watersheds are traced. Two match StreamStats within 2%. Lena Gulch is "
             "6.3% smaller, mostly in its suburbs. Their shape and steepness are measured, which completes stage 2. "
-            "Their land cover and soils are combined into curve numbers of 76, 71 and 82, which completes stage 3. There are no floods yet."
+            "Their land cover and soils are combined into curve numbers of 76, 71 and 82, which completes stage 3. Their design storms are built. There are no floods yet."
         ),
         Spacer(1, 6),
         P("What to do next", "h2"),
@@ -1157,6 +1198,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                 "<b>The three test basins are agreed:</b> Big Arroyo, Rock Creek and Lena Gulch (step 2).",
                 "<b>Storms are built from each site's Atlas 14 rainfall,</b> not the Type II pattern the plan named, which the "
                 "NRCS handbook says to stop using here. Type II stays as an option (step 10).",
+                "<b>Rain is reduced for the size of the basin,</b> as Atlas 14's manual describes (step 10).",
                 "<b>Big Arroyo uses its measured ground cover,</b> 75.5% on the grassland. Fair condition, the first choice, is "
                 "shown as the cautious case. The other basins use good (step 9).",
                 "<b>Each part's runoff is worked out, then averaged,</b> instead of averaging curve numbers first (step 9).",
@@ -1415,7 +1457,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
         7: cover_table,
         8: soil_table,
         9: curve_table,
-        10: lambda: storm_shape(storm_peaks),
+        10: lambda: rain_table() + storm_shape(storm_peaks),
         13: reference_table,
     }
     for stage in STAGES:
@@ -1434,7 +1476,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             [
                 P("5. Running it yourself", "h1"),
                 P(
-                    "So far the tests, the reference data, the terrain, the watersheds, their measures, land cover, soils and curve numbers, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
+                    "So far the tests, the reference data, the terrain, the watersheds, their measures, land cover, soils, curve numbers and design storms, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
                 ),
                 listing(
                     """
@@ -1450,6 +1492,7 @@ python scripts/morphometrics.py   # measure them, under a minute
 python scripts/landcover.py       # map their land cover, under a minute
 python scripts/soils.py           # map their soils, under a minute
 python scripts/curve_numbers.py   # work out their curve numbers, under a minute
+python scripts/storms.py          # build their design storms, under a minute
 python docs/build_guide.py        # rebuild this guide
 """
                 ),
@@ -1463,7 +1506,7 @@ table = rain.atlas14(37.5214, -104.0592)            # NOAA depths, inches
 depths = table[:, rain.RETURN_PERIODS.index(100)]   # 5 minutes to 24 hours
 step = hydro.storm_step(tc=1.5)                     # hours
 t = np.arange(0, 24 + step / 2, step)
-fallen = depths[-1] * rain.nested(t, depths)
+fallen = depths[-1] * rain.centred(t, rain.smooth(depths))
 flow = hydro.hydrograph(fallen, area=5, cn=74, tc=1.5, step=step)
 print(round(flow.max()), "cfs")
 """
@@ -1490,6 +1533,7 @@ print(round(flow.max()), "cfs")
                         ["scripts/landcover.py", "Maps the land cover and matches it to TR-55", "Done"],
                         ["scripts/soils.py", "Maps the hydrologic soil groups", "Done"],
                         ["scripts/curve_numbers.py", "Combines cover and soil into curve numbers", "Done"],
+                        ["scripts/storms.py", "Builds the design storms", "Done"],
                         [
                             "data/test_basins/",
                             "Outlines, peaks, rainfall, USGS floods and the results so far",
@@ -1553,7 +1597,11 @@ print(round(flow.max()), "cfs")
                         "<link href='https://mail.irrigationtoolbox.com/NEH/Part630_Hydrology/H_210_630_10.pdf' "
                         "color='#257de0'>PDF</link>.",
                         "NOAA (2013). <i>Atlas 14: Precipitation-Frequency Atlas of the United States</i>, Volume 8, Version 2. "
-                        "<link href='https://hdsc.nws.noaa.gov/pfds/' color='#257de0'>Data server</link>.",
+                        "<link href='https://hdsc.nws.noaa.gov/pfds/' color='#257de0'>Data server</link>; "
+                        "<link href='https://www.weather.gov/media/owp/oh/hdsc/docs/Atlas14_Volume8.pdf' color='#257de0'>manual</link>.",
+                        "U.S. Weather Bureau (1957–1960). <i>Rainfall Intensity-Frequency Regime</i>, Technical Paper 29: the curves for "
+                        "area, used through Leclerc and Schaake's equation (1972) as given by Allen and DeGaetano, "
+                        "<link href='https://ams.confex.com/ams/pdfpapers/41142.pdf' color='#257de0'>PDF</link>.",
                         "USGS (2016). <i>Paleoflood Investigations to Improve Peak-Streamflow Regional-Regression Equations for "
                         "Natural Streamflow in Eastern Colorado, 2015</i>, SIR 2016-5099. "
                         "<link href='https://pubs.usgs.gov/sir/2016/5099/sir20165099.pdf' color='#257de0'>PDF</link>. Source of "
