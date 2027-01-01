@@ -23,7 +23,7 @@ from matplotlib.colors import LightSource, LinearSegmentedColormap
 from rasterio.features import geometry_mask
 from shapely.geometry import Point
 
-from hydroreport import dem
+from hydroreport import dem, morph
 from hydroreport.config import load_study
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,7 +52,6 @@ def check(slug: str) -> dict:
     edits = gpd.GeoDataFrame(dem.large_edits(terrain), columns=["lat", "lon", "feet"])
     points = gpd.GeoSeries(gpd.points_from_xy(edits.lon, edits.lat), crs=4326).to_crs(study.crs)
     edits = edits[points.within(basin.geometry.iloc[0].buffer(dem.CELL))]
-    down, right = np.gradient(ground, dem.CELL)
     x0, y0, x1, y1 = basin.total_bounds
     margin = min(x0 - bounds.left, y0 - bounds.bottom, bounds.right - x1, bounds.top - y1)
     row, col = rasterio.transform.rowcol(transform, outlet.x, outlet.y)
@@ -60,7 +59,7 @@ def check(slug: str) -> dict:
         "slug": slug,
         "outlet_ft": round(ground[row, col]),
         "gauge_ft": GAUGE_FT[slug],
-        "slope_pct": round(float(100 * np.hypot(down, right)[inside].mean()), 1),
+        "slope_pct": round(float(morph.slope(ground)[inside].mean()), 1),
         "published_slope_pct": SLOPE_PCT.get(slug),
         "lowest_ft": round(ground[inside].min()),
         "highest_ft": round(ground[inside].max()),

@@ -1,0 +1,4 @@
+slug,area_sqmi,contributing_sqmi,perimeter_mi,compactness,lowest_ft,mean_ft,highest_ft,relief_ft,hypsometric_integral,slope_pct,slope_60ft_cells_pct,flow_path_mi,flow_path_slope_ft_per_mi,above_7500_ft_pct,published_mean_ft,published_above_7500_ft_pct,published_slope_pct
+big_arroyo,15.73,15.73,23.0,1.64,5291,5586,5908,616,0.48,6.7,6.3,10.24,52,0.0,5582.0,0.0,6.14
+rock_creek,6.78,6.78,15.0,1.63,6394,8183,10068,3674,0.49,52.0,49.3,6.12,532,75.2,8193.0,75.7,48.2
+lena_gulch,8.24,7.89,21.0,2.07,5609,6253,7601,1992,0.32,17.6,16.7,6.88,250,0.4,,,

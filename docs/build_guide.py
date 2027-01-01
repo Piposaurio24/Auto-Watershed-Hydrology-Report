@@ -2,7 +2,7 @@
 
     python docs/build_guide.py
 
-Needs the packages in requirements.txt and the files saved by the three scripts in scripts/. Draws its figures into docs/figures/
+Needs the packages in requirements.txt and the files saved by the scripts in scripts/. Draws its figures into docs/figures/
 first. Rerun it after each step: update the STAGES list (step status, details, checkpoint notes), NEXT_ACTIONS and
 anything in the sections that changed.
 """
@@ -51,6 +51,7 @@ FIG_STORMS = FIG_DIR / "guide_storm_shape.png"
 FIG_BASINS = FIG_DIR / "test_basins.png"  # drawn by scripts/test_basins.py
 FIG_TERRAIN = FIG_DIR / "terrain.png"  # drawn by scripts/terrain.py
 FIG_WATERSHEDS = FIG_DIR / "watersheds.png"  # drawn by scripts/watersheds.py
+FIG_HYPSOMETRIC = FIG_DIR / "hypsometric.png"  # drawn by scripts/morphometrics.py
 SAVED = ROOT / "data" / "test_basins"
 REPO = "https://github.com/Piposaurio24/Auto-Watershed-Hydrology-Report"
 BOARD = "https://claude.ai/artifact/C7EDRaw2Ki4ikWWhmCinED"
@@ -377,7 +378,7 @@ def listing(text: str) -> Paragraph:
 def pipeline_diagram() -> Table:
     boxes = [  # (name, description, built yet?)
         ("Terrain", "Get and clean<br/>the DEM", True),
-        ("Watershed", "Outline, streams,<br/>shape", False),
+        ("Watershed", "Outline, streams,<br/>shape", True),
         ("Ground", "Cover, soils,<br/>curve number", False),
         ("Storm", "Rain depth<br/>and timing", False),
         ("Flood", "Tc, runoff,<br/>hydrograph", False),
@@ -529,8 +530,8 @@ STAGES = [
                     "program now stops if WhiteboxTools doesn't read back exactly what was written.",
                     "<b>Problem solved:</b> some pits came back after draining, because the slopes given to flat ground are "
                     "too slight for ordinary 32-bit numbers. The drained terrain is saved in 64 bits.",
-                    "<b>Not explained:</b> average slopes come out 8% to 11% steeper than the USGS published. Newer and finer "
-                    "elevation data could do that, but it hasn't been shown. Step 6 looks again.",
+                    "<b>Left for step 6:</b> average slopes come out 8% to 11% steeper than the USGS published. Step 6 explains "
+                    "most of it.",
                 ],
             ),
             (
@@ -543,7 +544,7 @@ STAGES = [
                     "water uphill. Each cell drains to its steepest neighbor of eight (D8). The table and map below "
                     "show the result.",
                     "<b>Checked:</b> on made-up ground the basin is right to the cell. On the real ones, a second version of the "
-                    "flow directions agreed on every cell, and the flow path lengths of Rock Creek and Lena Gulch match "
+                    "flow directions agreed on every cell, and the raw flow path lengths of Rock Creek and Lena Gulch match "
                     "WhiteboxTools' own.",
                     "<b>Two basins agree with StreamStats:</b> Rock Creek within 0.2% and Big Arroyo within 2%.",
                     "<b>Lena Gulch misses the 5% target.</b> It comes out 6.3% smaller than StreamStats, and 9% smaller than the "
@@ -564,15 +565,25 @@ STAGES = [
             (
                 6,
                 "Morphometrics",
-                "planned",
+                "done",
                 "Measure the basin's size, shape and steepness.",
                 [
-                    "<b>Measures:</b> area, perimeter, relief, compactness, longest flow path, its slope between 10% and "
-                    "85% of its length, average slope and hypsometric curve.",
-                    "<b>Watch for:</b> an outline made of square cells has a perimeter that is too long. Smooth it first, "
-                    "or compactness will be wrong.",
-                    "<b>Check:</b> the USGS publishes average slopes of 6.1% for Big Arroyo and 48% for Rock Creek. Inside "
-                    "StreamStats' outlines, step 4 measured 6.8% and 52%.",
+                    f"<b>Done:</b> {code('src/hydroreport/morph.py')} measures area, perimeter, relief, compactness, the "
+                    "longest flow path and its slope between 10% and 85% of its length, the ground's average slope and the "
+                    "hypsometric curve. The table and figure below show them.",
+                    "<b>Checked against the USGS:</b> mean elevations are within 10 ft of the published ones, and 75.2% of Rock "
+                    "Creek lies above 7,500 ft, against 75.7%.",
+                    "<b>Edges made of square cells are too long,</b> by up to 41%. Dropping the corners that stray less than 45 ft "
+                    "from a straight line brings circles and rectangles of known size within 1%.",
+                    "<b>Flow paths zigzag too.</b> Measured cell to cell they come out 3% to 10% longer than the same stretch of "
+                    "the USGS's mapped streams. Smoothed the same way, they are between 3% short and 4% long.",
+                    "<b>Flow paths follow the mapped streams:</b> below the steep top fifth, at least 99% of the way lies within "
+                    "200 ft of one in Big Arroyo and Rock Creek, and 81% in Lena Gulch.",
+                    "<b>Mostly explained: our slopes are steeper</b> than the USGS's (6.7% against 6.1%, 52.0% against 48.2%). "
+                    "Average slope depends on how much detail the terrain has. With cells twice as wide ours are 6.3% and "
+                    "49.3%. The USGS used 10 m data from about 2007, and the likely reason is that it was smoother.",
+                    "<b>What it says:</b> Rock Creek is by far the steepest. Lena Gulch is long and thin, and most of it lies low, "
+                    "below a small steep top, so its curve sags.",
                 ],
             ),
         ],
@@ -583,8 +594,8 @@ STAGES = [
                 "Flow path and streams look right on a map",
                 "Morphometrics table exports",
             ],
-            "Where it stands: not met yet. Areas pass for two basins. Lena Gulch is 6.3% low, accepted for the reason in "
-            "step 5. Morphometrics are next.",
+            "Where it stands: met, with one exception. Lena Gulch's area is 6.3% low, accepted for the reason in "
+            "step 5.",
         ),
     },
     {
@@ -767,7 +778,7 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
-    "<b>Start step 6:</b> measure the three basins' shape and steepness.",
+    "<b>Start step 7:</b> download the land cover and match it to TR-55's tables.",
 ]
 
 
@@ -856,6 +867,40 @@ def watershed_table() -> list:
                 P(
                     "The traced watersheds and StreamStats' outlines, at one scale. They part company only on Lena Gulch's "
                     "suburban side and on Big Arroyo's flat divides. Streams are drawn where they drain 0.1 square miles or more.",
+                    "small",
+                ),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
+def shape_table() -> list:
+    """What scripts/morphometrics.py measured."""
+    t = pd.read_csv(SAVED / "morphometrics.csv").set_index("slug")
+    lines = {
+        "Area": lambda r: f"{r.area_sqmi:.2f} sq mi",
+        "Perimeter": lambda r: f"{r.perimeter_mi:.1f} miles",
+        "Compactness (a circle is 1)": lambda r: f"{r.compactness:.2f}",
+        "Lowest to highest ground": lambda r: f"{r.lowest_ft:,.0f} to {r.highest_ft:,.0f} ft",
+        "Relief": lambda r: f"{r.relief_ft:,.0f} ft",
+        "Mean elevation": lambda r: f"{r.mean_ft:,.0f} ft",
+        "Average ground slope": lambda r: f"{r.slope_pct:.1f}%",
+        "Longest flow path": lambda r: f"{r.flow_path_mi:.1f} miles",
+        "Its 10–85% slope": lambda r: f"{r.flow_path_slope_ft_per_mi:,.0f} ft per mile",
+    }
+    names = {"big_arroyo": "Big Arroyo", "rock_creek": "Rock Creek", "lena_gulch": "Lena Gulch"}
+    rows = [["", *names.values()]]
+    rows += [[label, *(text(t.loc[slug]) for slug in names)] for label, text in lines.items()]
+    return [
+        KeepTogether([table(rows, [2.0 * inch, 1.5 * inch, 1.5 * inch, 1.5 * inch])]),
+        Spacer(1, 6),
+        KeepTogether(
+            [
+                Image(str(FIG_HYPSOMETRIC), width=6.3 * inch, height=6.3 * inch * _aspect(FIG_HYPSOMETRIC)),
+                P(
+                    "Hypsometric curves: how much of each basin lies above each height. Each basin is stretched to its own "
+                    "range, so only the shapes compare. A curve that sags means most of the land lies low.",
                     "small",
                 ),
             ]
@@ -960,7 +1005,8 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             "<b>Started on December 31, 2026.</b> Stage 1 is complete apart from some reading. The scope is set, and three test basins are "
             "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The terrain "
             "of all three basins is ready and their watersheds are traced. Two match StreamStats within 2%. Lena Gulch is "
-            "6.3% smaller, mostly in its suburbs. There are no floods yet."
+            "6.3% smaller, mostly in its suburbs. Their shape and steepness are measured, which completes stage 2. There are "
+            "no curve numbers or floods yet."
         ),
         Spacer(1, 6),
         P("What to do next", "h2"),
@@ -1117,7 +1163,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                     "Watershed",
                     "Snap the outlet, trace the basin, streams and longest flow path, and measure them.",
                     "—",
-                    "delineate.py *<br/>morph.py",
+                    "delineate.py *<br/>morph.py *",
                     "5–6",
                 ],
                 [
@@ -1222,6 +1268,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
         2: basin_table,
         4: terrain_table,
         5: watershed_table,
+        6: shape_table,
         10: lambda: storm_shape(storm_peaks),
         13: reference_table,
     }
@@ -1241,7 +1288,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             [
                 P("5. Running it yourself", "h1"),
                 P(
-                    "So far the tests, the reference data, the terrain, the watersheds and this guide can be run. Python 3.13 or newer; 3.15 was tested."
+                    "So far the tests, the reference data, the terrain, the watersheds, their measures and this guide can be run. Python 3.13 or newer; 3.15 was tested."
                 ),
                 listing(
                     """
@@ -1253,6 +1300,7 @@ pytest                            # run the tests
 python scripts/test_basins.py     # fetch the reference data, under a minute
 python scripts/terrain.py         # download and check the terrain
 python scripts/watersheds.py      # trace the watersheds, under a minute
+python scripts/morphometrics.py   # measure them, under a minute
 python docs/build_guide.py        # rebuild this guide
 """
                 ),
@@ -1282,13 +1330,14 @@ print(round(flow.max()), "cfs")
                         ["docs/", "This guide, build_guide.py, method.md, scope.md and the figures", "Started"],
                         [
                             "src/hydroreport/",
-                            "The program: settings, terrain, watersheds, rainfall, hydrographs, USGS data",
+                            "The program: settings, terrain, watersheds, shape, rainfall, hydrographs, USGS data",
                             "Started",
                         ],
                         ["studies/", "One YAML file per study: outlet, projection, storms, options", "Started"],
                         ["scripts/test_basins.py", "Downloads the reference data and draws the basins", "Done"],
                         ["scripts/terrain.py", "Downloads the terrain, checks it and draws it", "Done"],
                         ["scripts/watersheds.py", "Traces the watersheds and compares them with StreamStats", "Done"],
+                        ["scripts/morphometrics.py", "Measures the watersheds and draws their curves", "Done"],
                         [
                             "data/test_basins/",
                             "Outlines, peaks, rainfall, USGS floods and the results so far",

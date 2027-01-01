@@ -24,7 +24,20 @@ Sources, by short name:
 - **Closed hollows.** Land listed under `hollows` in a study file drains into a pit that keeps its water. The basin's full area and its contributing area are both reported. **Decided:** floods use the contributing area. Lena Gulch's quarry holds about 3,050 acre-ft; all of the 100-year rain on its 227 acres is 227 x 4.71 / 12 = 89.
 - **Towns.** Terrain doesn't show storm drains. Lena Gulch comes out 6.3% below StreamStats for that reason or a similar one; which outline is right has not been settled. **Decided:** keep the traced area and state the gap.
 
-## 3. Runoff from rainfall (NEH 10, TR-55 chapter 2)
+## 3. Shape and slope
+
+`src/hydroreport/morph.py`.
+
+    Compactness        K = P / (2 (pi A)^0.5)            (1 for a circle)
+    10-85% slope       (E85 - E10) / (0.75 L)            (ft per mile, heights above 10% and 85% of the path)
+    Ground slope       mean of ((dz/dx)^2 + (dz/dy)^2)^0.5 (from the cells on either side)
+    Hypsometric        share of the basin above each height; integral = (mean - lowest) / (highest - lowest)
+
+- **Smooth before measuring length.** Edges and flow paths made of 30 ft cells zigzag. Corners within 45 ft of a straight line are dropped. Without that, perimeters are up to 41% too long and flow paths 3 to 10% longer than the USGS's mapped streams.
+- **Average slope depends on cell size.** Big Arroyo is 6.7% with 30 ft cells and 6.3% with 60 ft ones. Quote the cell size with the slope, and don't compare slopes from different terrain.
+- **Everything describes the whole basin,** closed hollows included, except the flow path, which starts on land that reaches the outlet.
+
+## 4. Runoff from rainfall (NEH 10, TR-55 chapter 2)
 
     S  = 1000 / CN - 10
     Ia = 0.2 S
@@ -35,7 +48,7 @@ P is the rain so far, Q the runoff so far, S the most the ground can hold back a
 - The curve numbers in TR-55 assume Ia = 0.2 S and average moisture (AMC II). Changing the ratio means changing the curve numbers too.
 - The method is weakest when runoff is under about half an inch, which is the usual case here in the 2- to 10-year storms.
 
-## 4. Curve number (TR-55 table 2-2, NEH 9)
+## 5. Curve number (TR-55 table 2-2, NEH 9)
 
 One value per combination of land cover and hydrologic soil group, weighted by area.
 
@@ -44,7 +57,7 @@ One value per combination of land cover and hydrologic soil group, weighted by a
 - **Don't count pavement twice.** TR-55's urban districts already include their pavement. Use either those, or the impervious layer with CN 98 plus open space for the rest.
 - Dual soil groups (A/D, B/D, C/D) count as D unless the land is drained.
 
-## 5. Design rainfall (NEH 4, NOAA Atlas 14 volume 8)
+## 6. Design rainfall (NEH 4, NOAA Atlas 14 volume 8)
 
 24-hour depths at the basin's centroid, 2- to 100-year.
 
@@ -60,7 +73,7 @@ Both are written in `src/hydroreport/rain.py`: `type_ii`, and `nested`, which bu
 
 **Areal reduction.** Atlas 14 gives depths at a point, and a storm's average over a large basin is lower. The report should say whether a reduction was applied, above all for Big Arroyo (15.5 sq mi).
 
-## 6. Time of concentration (NEH 15)
+## 7. Time of concentration (NEH 15)
 
 Tc is the sum of the travel times along the longest flow path.
 
@@ -73,7 +86,7 @@ Tc is the sum of the travel times along the longest flow path.
 - NEH 15 figure 15-4 has seven shallow-flow equations. Short-grass pasture (6.962 s^0.5) suits the plains better than the two in TR-55.
 - **Kirpich is a weak check here.** It was fitted to seven Tennessee farm basins of 1.25 to 112 acres. The test basins have 4,000 to 10,000. Expect it to disagree, and don't tune to it.
 
-## 7. Hydrograph (NEH 16)
+## 8. Hydrograph (NEH 16)
 
     D  = 0.133 Tc            (time step, at most 0.17 Tc)
     Tp = D / 2 + 0.6 Tc
@@ -84,7 +97,7 @@ The unit hydrograph follows table 16-1, scaled so it holds exactly one inch. Mul
 - 484 is an average. NEH 16 reports values from below 100 to more than 600, higher in steep land.
 - NEH 16 suggests no subarea above 20 sq mi, which is also this version's limit.
 
-## 8. What the results are checked against
+## 9. What the results are checked against
 
 **HEC-HMS** with the same inputs tests the arithmetic, not the method. A match within 2% says the code is right, not that the flow is.
 

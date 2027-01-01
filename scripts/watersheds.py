@@ -21,7 +21,7 @@ import rasterio
 from matplotlib.colors import LightSource
 from matplotlib.lines import Line2D
 
-from hydroreport import delineate, dem
+from hydroreport import delineate, dem, morph
 from hydroreport.config import load_study
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,7 +49,7 @@ def check(slug: str) -> tuple[dict, delineate.Watershed]:
         "contributing_sqmi": round(found.contributing_sqmi, 2),
         "hollow_depth_ft": round(max((h.depth_ft for h in found.hollows), default=0)),
         "hollow_acre_ft": round(sum(h.volume_acre_ft for h in found.hollows)),
-        "flow_path_miles": round(found.flow_path.length / 5280, 2),
+        "flow_path_miles": round(found.flow_path.simplify(morph.SMOOTH).length / morph.MILE, 2),
         "outlet_moved_ft": round(found.moved_ft),
         "warnings": "; ".join(found.warnings),
     }, found
