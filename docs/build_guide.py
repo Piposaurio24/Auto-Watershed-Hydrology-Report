@@ -474,7 +474,7 @@ STAGES = [
             (
                 3,
                 "Set up the repo",
-                "progress",
+                "done",
                 "Create the package, the environment, the study files and automatic testing.",
                 [
                     f"<b>Done:</b> the {code('hydroreport')} package, exact versions in {code('requirements.txt')}, one YAML "
@@ -485,8 +485,8 @@ STAGES = [
                     "to load, and WhiteboxTools takes a third of a second. It also has a longest flow path tool. A test "
                     "proves it on a small valley whose answer is known.",
                     f"<b>Repository:</b> <link href='{REPO}' color='#257de0'>Piposaurio24/Auto-Watershed-Hydrology-Report"
-                    "</link>. GitHub Actions will run ruff and the tests on every push.",
-                    "<b>Still to do:</b> the first push, and a green run on GitHub.",
+                    "</link>. GitHub Actions runs ruff and the tests on every push.",
+                    "<b>Checked:</b> the first push passed on GitHub, on Linux with Python 3.13.",
                 ],
             ),
         ],
@@ -497,7 +497,7 @@ STAGES = [
                 "Test basins chosen, with their StreamStats areas and peaks saved",
                 "CI is green",
             ],
-            "Where it stands: the first two are met. CI has not run yet; the tests pass on this computer.",
+            "Where it stands: met. The notes still need the reading listed in step 1.",
         ),
     },
     {
@@ -738,7 +738,6 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
-    "<b>Push to GitHub</b> and see the tests pass there. That closes Stage 1.",
     "<b>Start step 4:</b> download the terrain for the three basins.",
 ]
 
@@ -863,9 +862,9 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
     s += [
         P("Where the project stands", "h1"),
         callout(
-            "<b>Started on December 31, 2026.</b> Stage 1 is nearly complete. The scope is set, and three test basins are "
+            "<b>Started on December 31, 2026.</b> Stage 1 is complete apart from some reading. The scope is set, and three test basins are "
             "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The package and "
-            "its tests work on this computer. Nothing has been delineated yet, so there are no results."
+            "its tests pass here and on GitHub. Nothing has been delineated yet, so there are no results."
         ),
         Spacer(1, 6),
         P("What to do next", "h2"),
