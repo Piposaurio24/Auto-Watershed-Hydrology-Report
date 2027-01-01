@@ -20,17 +20,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import requests
 from shapely.geometry import Point
 
-from hydroreport import rain, usgs
+from hydroreport import rain, soils, usgs
 from hydroreport.config import Study, load_study
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "test_basins"
 FIGURE = ROOT / "docs" / "figures" / "test_basins.png"
 SLUGS = ("big_arroyo", "rock_creek", "lena_gulch")
-SOILS = "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
 
 # Drainage area (sq mi) and elevation (ft) the USGS publishes for each gauge.
 GAUGES = {"07120620": (15.4, 5288), "07105945": (6.77, 6390), "06719560": (9.06, 5610)}
@@ -50,31 +48,24 @@ FREQUENCY = {
 }
 
 
-def soil_query(query: str) -> pd.DataFrame:
-    reply = requests.post(SOILS, json={"query": query, "format": "JSON+COLUMNNAME"}, timeout=60)
-    reply.raise_for_status()
-    head, *rows = reply.json()["Table"]
-    return pd.DataFrame(rows, columns=head)
-
-
 def clay_percent(basin) -> float:
     """Mean clay content under the basin from STATSGO, the general soil map: by depth, then component, then area."""
     area = f"geometry::STGeomFromText('{basin.simplify(1e-4).wkt}', 4326)"
-    units = soil_query(
+    units = soils.query(
         f"SELECT mukey, SUM(mupolygongeo.STIntersection({area}).STArea()) AS part FROM gsmmupolygon "
         f"WHERE mupolygongeo.STIntersects({area}) = 1 GROUP BY mukey"
     )
     part = units.set_index("mukey").part.astype(float)
     keys = ",".join(f"'{k}'" for k in part.index)
-    layers = soil_query(
+    layers = soils.query(
         "SELECT c.mukey, c.cokey, c.comppct_r AS pct, h.hzdepb_r - h.hzdept_r AS thick, h.claytotal_r AS clay "
         f"FROM component c JOIN chorizon h ON h.cokey = c.cokey WHERE c.mukey IN ({keys})"
     )
     layers = layers.astype({"pct": float, "thick": float, "clay": float}).dropna()
     layers["weighted"] = layers.thick * layers.clay
-    soils = layers.groupby(["mukey", "cokey"]).agg(pct=("pct", "first"), t=("thick", "sum"), w=("weighted", "sum"))
-    soils["clay"] = soils.w / soils.t * soils.pct
-    unit = soils.groupby("mukey")[["clay", "pct"]].sum()
+    parts = layers.groupby(["mukey", "cokey"]).agg(pct=("pct", "first"), t=("thick", "sum"), w=("weighted", "sum"))
+    parts["clay"] = parts.w / parts.t * parts.pct
+    unit = parts.groupby("mukey")[["clay", "pct"]].sum()
     clay = unit.clay / unit.pct
     return float((clay * part[clay.index]).sum() / part[clay.index].sum())
 

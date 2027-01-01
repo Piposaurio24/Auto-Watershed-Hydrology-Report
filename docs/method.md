@@ -71,6 +71,8 @@ One value per combination of land cover and hydrologic soil group, weighted by a
 - **"Good" condition is a strong assumption on the plains.** In table 2-2d it means more than 70% ground cover. For herbaceous range on group B soil, good is CN 62 and fair (30 to 70% cover) is CN 71. **Decided:** fair for Big Arroyo, good elsewhere. Satellite estimates (Rangeland Analysis Platform, 1986–2024) put Big Arroyo's grassland at 66 to 84% cover, median 75.5%, with an error of about 10 points. That leans toward good without settling it. Fair stays, as the cautious side, and step 9 gives both.
 - **Don't count pavement twice.** TR-55's urban districts already include their pavement. Use either those, or the impervious layer with CN 98 plus open space for the rest.
 - Dual soil groups (A/D, B/D, C/D) count as D unless the land is drained.
+- **Count every soil in a map unit.** `src/hydroreport/soils.py` keeps the share of each group in a SSURGO unit, from its components' percentages; components with no group are left out. The dominant group alone calls 98.5% of Rock Creek D, but 19% is B, which is worth about 4 curve numbers in forest.
+- **Surveys don't always agree.** Rock Creek lies across two, El Paso County (CO625) and Pikes Peak (CO640), and the share of group B changes abruptly where they meet.
 
 ## 6. Design rainfall (NEH 4, NOAA Atlas 14 volume 8)
 

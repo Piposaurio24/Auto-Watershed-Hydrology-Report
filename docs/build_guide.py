@@ -53,6 +53,7 @@ FIG_TERRAIN = FIG_DIR / "terrain.png"  # drawn by scripts/terrain.py
 FIG_WATERSHEDS = FIG_DIR / "watersheds.png"  # drawn by scripts/watersheds.py
 FIG_HYPSOMETRIC = FIG_DIR / "hypsometric.png"  # drawn by scripts/morphometrics.py
 FIG_COVER_MAP = FIG_DIR / "land_cover.png"  # drawn by scripts/landcover.py
+FIG_SOILS = FIG_DIR / "soils.png"  # drawn by scripts/soils.py
 SAVED = ROOT / "data" / "test_basins"
 REPO = "https://github.com/Piposaurio24/Auto-Watershed-Hydrology-Report"
 BOARD = "https://claude.ai/artifact/C7EDRaw2Ki4ikWWhmCinED"
@@ -620,8 +621,8 @@ STAGES = [
                     "semiarid table has no row for them. That one choice covers 93% of the basin.",
                     "<b>Fair condition at Big Arroyo was tested.</b> TR-55 calls range good above 70% ground cover. Satellite "
                     "estimates for 1986–2024 put the grassland at 66% to 84%, with a median of 75.5%, and above 70% in 34 of the 39 "
-                    "years. Their error is about 10 points, so the measurements lean toward good without settling it. On group B "
-                    "soil, fair gives 52% more runoff than good from the 100-year rain.",
+                    "years. Their error is about 10 points, so the measurements lean toward good without settling it. On the "
+                    "C and D soils that cover most of it, fair gives 29% and 13% more runoff than good from the 100-year rain.",
                     "<b>Decided:</b> keep fair, the cautious side, and have step 9 work out both, so the report shows what the choice is worth.",
                     "<b>Pavement is counted once.</b> Developed land takes its paved share from the impervious layer, at CN 98, and "
                     "the rest counts as lawn in good condition. TR-55's own urban rows, which already include pavement, aren't used.",
@@ -630,14 +631,22 @@ STAGES = [
             (
                 8,
                 "Soils",
-                "planned",
+                "done",
                 "Find how fast the ground absorbs water: hydrologic groups A (fast) to D (slow).",
                 [
-                    "<b>Data:</b> SSURGO, through the USDA's Soil Data Access service. The same service already supplied the "
-                    "clay content in step 2.",
-                    "<b>Rule:</b> dual groups such as B/D count as D unless the land is drained.",
-                    "<b>Watch for:</b> rock, water and unsurveyed land have no group. Fill them from the nearest soil, and "
-                    "report how much of the basin was filled.",
+                    f"<b>Done:</b> {code('src/hydroreport/soils.py')} downloads the USDA's soil survey (SSURGO) for the basin and "
+                    "lays it on the terrain's cells. The table and map below show the groups.",
+                    "<b>Checked:</b> the area under each group agrees with the USDA server's own calculation.",
+                    "<b>Finding: one group per map unit hides soils.</b> Most units are mixtures. The usual shortcut, the "
+                    "dominant group, calls 98.5% of Rock Creek group D. Counting every soil by its share, 19% is group B, "
+                    "deeper soil among the bare rock. In forest that lowers the curve number by about 4. The program counts "
+                    "every soil, and keeps the dominant group for comparison.",
+                    "<b>Finding: a seam in Rock Creek.</b> The straight line on the map is where the El Paso County survey meets the "
+                    "Pikes Peak one. They describe the same hills differently: east of it about a third is group B, west "
+                    "of it about a tenth. The ground doesn't change at the line, so the basin's true mix is uncertain.",
+                    "<b>Rules:</b> double groups such as A/D count as D, since nothing says the land is drained. Soils with no group, "
+                    "such as “Urban land”, are left out of a unit's mix. Water and clay pits take the nearest "
+                    "unit's soil: 0.1% of Lena Gulch, nothing elsewhere.",
                 ],
             ),
             (
@@ -789,7 +798,7 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
-    "<b>Start step 8:</b> download the soils and their hydrologic groups.",
+    "<b>Start step 9:</b> combine cover and soil into curve numbers.",
 ]
 
 
@@ -947,6 +956,36 @@ def cover_table() -> list:
     ]
 
 
+def soil_table() -> list:
+    """Each basin's soil groups, from scripts/soils.py."""
+    t = pd.read_csv(SAVED / "soil_groups.csv").set_index(["slug", "group"])
+    rows = [["Soil group", "Big Arroyo", "Rock Creek", "Lena Gulch"]]
+    words = {"A": "A, takes water in fast", "B": "B", "C": "C", "D": "D, slow"}
+    for group, label in words.items():
+        cells = [t.loc[(slug, group)] for slug in ("big_arroyo", "rock_creek", "lena_gulch")]
+        rows.append([label, *(f"{c.all_soils_pct:.1f}%  ({c.dominant_pct:.1f}%)" for c in cells)])
+    return [
+        KeepTogether(
+            [
+                table(rows, [1.8 * inch, 1.55 * inch, 1.55 * inch, 1.6 * inch]),
+                Spacer(1, 3),
+                P("Counting every soil in each map unit. In brackets, by the unit's dominant group alone.", "small"),
+            ]
+        ),
+        KeepTogether(
+            [
+                Image(str(FIG_SOILS), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_SOILS)),
+                P(
+                    "Soil groups, at one scale. Units that mix groups are drawn in a mix of their colors, so Rock Creek's gray-green "
+                    "east is rock and shallow soil (D) with about a third of B.",
+                    "small",
+                ),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
 def storm_shape(peaks: tuple[float, float]) -> list:
     return [
         KeepTogether(
@@ -1044,7 +1083,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The terrain "
             "of all three basins is ready and their watersheds are traced. Two match StreamStats within 2%. Lena Gulch is "
             "6.3% smaller, mostly in its suburbs. Their shape and steepness are measured, which completes stage 2. "
-            "Their land cover is mapped and matched to TR-55. There are no curve numbers or floods yet."
+            "Their land cover and soils are mapped and ready for TR-55's tables. There are no curve numbers or floods yet."
         ),
         Spacer(1, 6),
         P("What to do next", "h2"),
@@ -1057,6 +1096,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                 "NRCS handbook says to stop using here. Type II stays as an option (step 10).",
                 "<b>Rangeland at Big Arroyo counts as fair condition,</b> not good. The other basins keep good. New measurements put it "
                 "close to the line between the two, so step 9 works out both (step 7).",
+                "<b>Every soil in a map unit counts,</b> by its share, not only the main one (step 8).",
                 "<b>Lena Gulch's area is accepted at 6.3% below StreamStats,</b> as a stated limit of terrain in towns (step 5).",
                 "<b>The quarry's 227 acres stay out of Lena Gulch's flood,</b> since their water can't reach the gauge (step 5).",
                 "<b>The outlet snaps to the nearest stream,</b> not the largest one in reach (step 5).",
@@ -1209,7 +1249,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                     "Ground",
                     "Combine land cover and soils into a curve number for each cell, and average them.",
                     "NLCD 2021<br/>SSURGO",
-                    "cover.py *<br/>cn.py",
+                    "cover.py *<br/>soils.py *<br/>cn.py",
                     "7–9",
                 ],
                 ["Storm", "Look up 24-hour depths and spread them over the day.", "NOAA Atlas 14", "rain.py *", "10"],
@@ -1309,6 +1349,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
         5: watershed_table,
         6: shape_table,
         7: cover_table,
+        8: soil_table,
         10: lambda: storm_shape(storm_peaks),
         13: reference_table,
     }
@@ -1328,7 +1369,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             [
                 P("5. Running it yourself", "h1"),
                 P(
-                    "So far the tests, the reference data, the terrain, the watersheds, their measures and land cover, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
+                    "So far the tests, the reference data, the terrain, the watersheds, their measures, land cover and soils, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
                 ),
                 listing(
                     """
@@ -1342,6 +1383,7 @@ python scripts/terrain.py         # download and check the terrain
 python scripts/watersheds.py      # trace the watersheds, under a minute
 python scripts/morphometrics.py   # measure them, under a minute
 python scripts/landcover.py       # map their land cover, under a minute
+python scripts/soils.py           # map their soils, under a minute
 python docs/build_guide.py        # rebuild this guide
 """
                 ),
@@ -1371,7 +1413,7 @@ print(round(flow.max()), "cfs")
                         ["docs/", "This guide, build_guide.py, method.md, scope.md and the figures", "Started"],
                         [
                             "src/hydroreport/",
-                            "The program: settings, terrain, watersheds, shape, land cover, rainfall, hydrographs, USGS data",
+                            "The program: settings, terrain, watersheds, shape, land cover, soils, rainfall, hydrographs, USGS data",
                             "Started",
                         ],
                         ["studies/", "One YAML file per study: outlet, projection, storms, options", "Started"],
@@ -1380,12 +1422,13 @@ print(round(flow.max()), "cfs")
                         ["scripts/watersheds.py", "Traces the watersheds and compares them with StreamStats", "Done"],
                         ["scripts/morphometrics.py", "Measures the watersheds and draws their curves", "Done"],
                         ["scripts/landcover.py", "Maps the land cover and matches it to TR-55", "Done"],
+                        ["scripts/soils.py", "Maps the hydrologic soil groups", "Done"],
                         [
                             "data/test_basins/",
                             "Outlines, peaks, rainfall, USGS floods and the results so far",
                             "Started",
                         ],
-                        ["data/cache/", "Terrain and land cover downloads, kept out of Git", "Started"],
+                        ["data/cache/", "Terrain, land cover and soil downloads, kept out of Git", "Started"],
                         ["tests/", "Automated tests (pytest)", "Started"],
                         ["requirements.txt", "The Python packages, at exact versions", "Done"],
                         ["examples/", "A finished report for each test basin", "Planned"],
@@ -1455,6 +1498,9 @@ print(round(flow.max()), "cfs")
                         "retrieved December 31, 2026.",
                         "USGS and partners. <i>National Land Cover Database 2021</i>, land cover and impervious surface; "
                         "<link href='https://www.mrlc.gov/' color='#257de0'>MRLC</link>, retrieved January 1, 2027.",
+                        "USDA NRCS. <i>Soil Survey Geographic Database (SSURGO)</i>, surveys CO625, CO628, CO640 and CO641, versions of "
+                        "September 1, 2026; <link href='https://sdmdataaccess.sc.egov.usda.gov/' color='#257de0'>Soil Data "
+                        "Access</link>, retrieved January 1, 2027.",
                         "LANDFIRE 2023 Existing Vegetation Type. <link href='https://landfire.gov/' color='#257de0'>Website</link>. "
                         "Used to decide what each basin's shrubland is.",
                         "University of Montana and USDA. <i>Rangeland Analysis Platform</i>, vegetation cover version 3, 1986–2024. "

@@ -1,0 +1,81 @@
+slug,mukey,name,A,B,C,D,dominant,share_pct
+big_arroyo,2766531,"Penrose channery loam, 1 to 15 percent slopes",0.0,0.05,0.05,0.9,D,21.708
+big_arroyo,2499252,"Penrose-Midway-Rock outcrop complex, 10 to 45 percent slopes",0.0,0.0,0.05,0.95,D,18.253
+big_arroyo,3390088,"Razor silty clay, dry, 1 to 4 percent slopes",0.0,0.0,0.05,0.95,D,15.369
+big_arroyo,2611085,"Minnequa-Wilid silt loams, 1 to 6 percent slopes",0.0,0.0,0.93,0.07,C,14.016
+big_arroyo,105361,"Wilid-Kimera complex, 0 to 2 percent slopes",0.0,0.0,0.95,0.05,C,7.342
+big_arroyo,2611041,"Wilid silt loam, 0 to 3 percent slopes",0.0,0.0,1.0,0.0,C,6.66
+big_arroyo,2766557,"Manzanola silty clay loam, 0 to 3 percent slopes",0.0,0.0,0.95,0.05,C,4.674
+big_arroyo,105388,"Manvel silt loam, 2 to 6 percent slopes",0.0,0.85,0.12,0.03,B,3.243
+big_arroyo,105435,"Shingle-Penrose complex, 2 to 15 percent slopes",0.0,0.0,0.05,0.95,D,2.467
+big_arroyo,2766556,"Manzanola silty clay loam, saline, 0 to 2 percent slopes",0.0,0.0,1.0,0.0,C,1.731
+big_arroyo,105398,"Kimera-Oterodry fine sandy loams, 0 to 4 percent slopes",0.45,0.0,0.55,0.0,C,1.676
+big_arroyo,105369,"Limon silty clay loam, 0 to 1 percent slopes",0.0,0.05,0.9,0.05,C,1.356
+big_arroyo,105358,"Kimera-Cascajo complex, 1 to 12 percent slopes",0.0,0.45,0.5,0.05,C,0.707
+big_arroyo,2611055,"Vonid sandy loam, 0 to 5 percent slopes",0.89,0.1,0.01,0.0,A,0.467
+big_arroyo,3223753,"Midway clay loam, dry, 1 to 15 percent slopes",0.0,0.0,0.05,0.95,D,0.233
+big_arroyo,105438,"Fort sandy loam, 1 to 8 percent slopes, cool",0.05,0.85,0.1,0.0,B,0.1
+rock_creek,95441,"Rock outcrop-Coldcreek-Tolman complex, 9 to 90 percent slopes",0.0,0.368,0.0,0.632,D,33.998
+rock_creek,497362,"Sphinx-Rock outcrop complex, 15 to 80 percent slopes",0.0,0.05,0.0,0.95,D,25.523
+rock_creek,497340,"Legault-Rock outcrop complex, 15 to 65 percent slopes",0.0,0.1,0.0,0.9,D,11.982
+rock_creek,497349,"Rock outcrop-Security-Cathedral complex, 15 to 65 percent slopes",0.0,0.3,0.0,0.7,D,10.694
+rock_creek,497350,"Rock outcrop-Sphinx complex, 15 to 80 percent slopes",0.0,0.05,0.0,0.95,D,7.632
+rock_creek,497370,"Catamount-Rock outcrop complex, 15 to 70 percent slopes",0.0,0.0,0.0,1.0,D,6.086
+rock_creek,497327,"Garber very gravelly coarse sandy loam, 15 to 40 percent slopes",0.9,0.0,0.0,0.1,A,1.335
+rock_creek,497333,"Aquolls, 1 to 10 percent slopes",0.0,0.1,0.0,0.9,D,1.263
+rock_creek,497361,"Sphinx gravelly coarse sandy loam, warm, 40 to 70 percent slopes",0.0,0.2,0.0,0.8,D,0.802
+rock_creek,497348,"Rock outcrop-Catamount complex, 15 to 70 percent slopes",0.0,0.0,0.0,1.0,D,0.297
+rock_creek,497351,"Rock outcrop-Sphinx, warm complex, 15 to 80 percent slopes",0.0,0.05,0.0,0.95,D,0.265
+rock_creek,95407,"Kutler-Broadmoor-Rock outcrop complex, 25 to 90 percent slopes",0.0,0.0,0.684,0.316,C,0.065
+rock_creek,95417,"Nederland cobbly sandy loam, 9 to 25 percent slopes",0.0,1.0,0.0,0.0,B,0.042
+rock_creek,95398,"Jarre-Tecolote complex, 8 to 65 percent slopes",0.0,1.0,0.0,0.0,B,0.014
+lena_gulch,497478,"Denver-Urban land complex, 2 to 5 percent slopes",0.0,0.0,1.0,0.0,C,12.2
+lena_gulch,497479,"Denver-Urban land complex, 5 to 9 percent slopes",0.0,0.0,1.0,0.0,C,9.502
+lena_gulch,497400,"Ratake-Cathedral-Rock outcrop complex, 25 to 60 percent slopes",0.0,0.0,0.0,1.0,D,8.195
+lena_gulch,497531,"Leyden-Standley-Primen very cobbly clay loams, 30 to 60 percent slopes",0.0,0.0,0.333,0.667,D,4.745
+lena_gulch,497520,"Lavina loam, very rocky, 0 to 5 percent slopes",0.0,0.0,0.0,1.0,D,4.743
+lena_gulch,497469,"Denver clay loam, 5 to 9 percent slopes",0.0,0.0,1.0,0.0,C,4.238
+lena_gulch,497494,"Rabbitmountain, stony-Kencaryl-Rock outcrop complex, 15 to 60 percent slopes",0.0,0.211,0.053,0.737,D,3.99
+lena_gulch,497402,"Ratake-Lininger stony sandy loams, 30 to 60 percent slopes",0.0,0.0,0.341,0.659,D,3.679
+lena_gulch,497473,"Denver-Kutch clay loams, 9 to 15 percent slopes",0.0,0.0,0.529,0.471,C,3.59
+lena_gulch,497472,"Allens Park variant-Ratake-Rock outcrop complex, 30 to 50 percent slopes",0.0,0.0,0.412,0.588,D,3.317
+lena_gulch,497488,"Englewood-Urban land complex, 0 to 2 percent slopes",0.0,0.0,1.0,0.0,C,3.185
+lena_gulch,497447,"Ustic Torriorthents, clayey, 0 to 50 percent slopes",0.0,0.0,1.0,0.0,C,3.102
+lena_gulch,497530,"Leyden-Standley-Primen cobbly clay loams, 9 to 15 percent slopes",0.0,0.0,0.353,0.647,D,3.028
+lena_gulch,497401,"Ratake-Cathedral-Rock outcrop complex, 25 to 60 percent north slopes",0.0,0.0,0.0,1.0,D,2.876
+lena_gulch,497459,"Critchell gravelly sandy loam, 3 to 9 percent slopes",0.0,1.0,0.0,0.0,B,2.363
+lena_gulch,497376,"Nederland variant very cobbly sandy loam, 30 to 50 percent slopes",1.0,0.0,0.0,0.0,A,2.305
+lena_gulch,497506,"Haverson loam, 0 to 3 percent slopes",0.0,1.0,0.0,0.0,B,1.961
+lena_gulch,497486,"Englewood clay loam, 2 to 5 percent slopes",0.0,0.0,1.0,0.0,C,1.938
+lena_gulch,497483,"Kencaryl-Rabbitmountain-Horsetooth complex, 5 to 30 percent slopes",0.0,0.421,0.105,0.474,D,1.819
+lena_gulch,497529,"Leyden-Primen-Standley extremely stony clay loams, 30 to 70 percent slopes",0.0,0.0,0.211,0.789,D,1.753
+lena_gulch,497533,"Lininger-Ratake complex, 15 to 30 percent slopes",0.0,0.0,0.511,0.489,C,1.567
+lena_gulch,497532,"Lininger-Ratake complex, 5 to 15 percent slopes",0.0,0.0,0.511,0.489,C,1.485
+lena_gulch,497374,"Baller variant-Lavina-Rock outcrop complex, 5 to 15 percent slopes",0.0,0.0,0.0,1.0,D,1.451
+lena_gulch,497474,"Denver-Kutch-Midway clay loams, 9 to 25 percent slopes",0.0,0.0,0.412,0.588,D,1.432
+lena_gulch,497476,"Denver-Kutch-Urban land complex, 9 to 15 percent slopes",0.0,0.0,0.538,0.462,C,1.393
+lena_gulch,497477,"Denver-Urban land complex, 0 to 2 percent slopes",0.0,0.0,1.0,0.0,C,1.127
+lena_gulch,497470,"Denver cobbly clay loam, 5 to 9 percent slopes",0.0,0.0,1.0,0.0,C,1.104
+lena_gulch,497475,"Denver-Kutch-Urban land complex, 5 to 9 percent slopes",0.0,0.0,0.615,0.385,C,1.005
+lena_gulch,497446,"Ustic Torriorthents, loamy, 15 to 50 percent slopes",1.0,0.0,0.0,0.0,A,0.877
+lena_gulch,497528,"Leyden-Primen-Standley cobbly clay loams, 15 to 50 percent slopes",0.0,0.0,0.235,0.765,D,0.761
+lena_gulch,497427,"Standley-Leyden-Primen very stony clay loams, 15 to 30 percent slopes",0.0,0.0,0.412,0.588,D,0.492
+lena_gulch,497500,"Grimstone-Hiwan-Rock outcrop complex, 30 to 60 percent slopes",0.0,0.0,0.412,0.588,D,0.485
+lena_gulch,497387,"Pits, gravel",0.924,0.0,0.0,0.076,A,0.475
+lena_gulch,497538,"Baller, bouldery-Rock outcrop complex, 15 to 50 percent slopes",0.0,0.053,0.0,0.947,D,0.403
+lena_gulch,497417,"Rock outcrop, sedimentary",0.0,0.0,0.0,1.0,D,0.4
+lena_gulch,497485,"Englewood clay loam, 0 to 2 percent slopes",0.0,0.0,1.0,0.0,C,0.35
+lena_gulch,497450,"Veldkamp-Nederland very cobbly sandy loams, 0 to 3 percent slopes",0.0,0.235,0.765,0.0,C,0.336
+lena_gulch,497433,"Trag sandy loam, 9 to 25 percent slopes",0.0,1.0,0.0,0.0,B,0.296
+lena_gulch,497386,"Pits, clayey",0.0,0.0,0.0,1.0,D,0.291
+lena_gulch,497516,"Ascalon fine sandy loam, 5 to 9 percent slopes",0.0,0.053,0.947,0.0,C,0.272
+lena_gulch,497546,"McClave clay loam, 0 to 3 percent slopes",0.0,0.0,1.0,0.0,C,0.252
+lena_gulch,497548,"Midway stony clay loam, 15 to 40 percent slopes",0.0,0.0,0.0,1.0,D,0.204
+lena_gulch,497416,"Rock outcrop, igneous and metamorphic",0.0,0.0,0.0,1.0,D,0.189
+lena_gulch,497385,"Baller variant-Lavina-Rock outcrop complex, 15 to 30 percent slopes",0.0,0.0,0.0,1.0,D,0.175
+lena_gulch,497547,"Midway clay loam, 9 to 30 percent slopes",0.0,0.0,0.0,1.0,D,0.148
+lena_gulch,497380,"Nunn-Urban land complex, 0 to 2 percent slopes",0.0,0.0,1.0,0.0,C,0.139
+lena_gulch,497468,"Denver clay loam, 2 to 5 percent slopes",0.0,0.0,1.0,0.0,C,0.127
+lena_gulch,497428,"Standley-Nunn gravelly clay loams, 0 to 5 percent slopes",0.0,0.0,1.0,0.0,C,0.107
+lena_gulch,497503,"Hargreave sandy loam, 3 to 9 percent slopes",0.0,0.0,1.0,0.0,C,0.103
+lena_gulch,497509,"Heldt clay, 9 to 15 percent slopes",0.0,0.0,1.0,0.0,C,0.025

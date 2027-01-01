@@ -1,0 +1,13 @@
+slug,group,all_soils_pct,dominant_pct,contributing_pct,filled_pct
+big_arroyo,A,1.17,0.47,1.17,0.0
+big_arroyo,B,4.36,3.34,4.36,0.0
+big_arroyo,C,38.64,38.16,38.64,0.0
+big_arroyo,D,55.82,58.03,55.82,0.0
+rock_creek,A,1.2,1.34,1.2,0.0
+rock_creek,B,18.95,0.06,18.95,0.0
+rock_creek,C,0.04,0.07,0.04,0.0
+rock_creek,D,79.81,98.54,79.81,0.0
+lena_gulch,A,3.62,3.66,3.78,0.1
+lena_gulch,B,6.34,4.62,6.63,0.1
+lena_gulch,C,50.06,47.15,52.29,0.1
+lena_gulch,D,39.98,44.58,37.31,0.1
