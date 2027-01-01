@@ -90,7 +90,8 @@ def tr55_row(study: Study, code: int) -> tuple[str, str]:
     """The TR-55 row for an NLCD class in this study, and the condition to read it at.
 
     Lawns are always in good condition, as TR-55's own urban rows assume. The pavement among them is counted apart,
-    from the impervious layer, so those urban rows, which already include theirs, must not be used.
+    from the impervious layer, so those urban rows, which already include theirs, must not be used. Where the study
+    gives a measured ground cover, that stands in place of the condition.
     """
     row = CLASSES[code].row
     row = getattr(study.options, row, row)
@@ -98,6 +99,8 @@ def tr55_row(study: Study, code: int) -> tuple[str, str]:
         return row, "any"
     if row == "open_space":
         return row, "good"
+    if row in study.options.ground_cover:
+        return row, f"{study.options.ground_cover[row]:g}% cover"
     condition = study.options.hydrologic_condition
     return row, condition if condition in TR55[row] else "good"
 

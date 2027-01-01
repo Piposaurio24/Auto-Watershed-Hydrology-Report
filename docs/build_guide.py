@@ -54,6 +54,7 @@ FIG_WATERSHEDS = FIG_DIR / "watersheds.png"  # drawn by scripts/watersheds.py
 FIG_HYPSOMETRIC = FIG_DIR / "hypsometric.png"  # drawn by scripts/morphometrics.py
 FIG_COVER_MAP = FIG_DIR / "land_cover.png"  # drawn by scripts/landcover.py
 FIG_SOILS = FIG_DIR / "soils.png"  # drawn by scripts/soils.py
+FIG_CN_MAP = FIG_DIR / "curve_numbers.png"  # drawn by scripts/curve_numbers.py
 SAVED = ROOT / "data" / "test_basins"
 REPO = "https://github.com/Piposaurio24/Auto-Watershed-Hydrology-Report"
 BOARD = "https://claude.ai/artifact/C7EDRaw2Ki4ikWWhmCinED"
@@ -381,7 +382,7 @@ def pipeline_diagram() -> Table:
     boxes = [  # (name, description, built yet?)
         ("Terrain", "Get and clean<br/>the DEM", True),
         ("Watershed", "Outline, streams,<br/>shape", True),
-        ("Ground", "Cover, soils,<br/>curve number", False),
+        ("Ground", "Cover, soils,<br/>curve number", True),
         ("Storm", "Rain depth<br/>and timing", False),
         ("Flood", "Tc, runoff,<br/>hydrograph", False),
         ("Report", "Tables, maps,<br/>document", False),
@@ -441,7 +442,7 @@ STAGES = [
                 [
                     "<b>Drafted:</b> the notes cover runoff, curve numbers, rainfall, time of concentration, the unit "
                     "hydrograph and what the results are checked against. Every equation in them was compared with TR-55 "
-                    "or the handbook chapter it comes from, except those of chapter 10.",
+                    "or the handbook chapter it comes from.",
                     "<b>Finding:</b> the handbook says to stop using the Type II storm with Atlas 14 rainfall, which the "
                     "plan had called for. See step 10.",
                     "<b>Finding:</b> TR-55 lets sheet flow run 300 ft; the 2010 handbook cut that to 100 ft. The plan "
@@ -623,7 +624,7 @@ STAGES = [
                     "estimates for 1986–2024 put the grassland at 66% to 84%, with a median of 75.5%, and above 70% in 34 of the 39 "
                     "years. Their error is about 10 points, so the measurements lean toward good without settling it. On the "
                     "C and D soils that cover most of it, fair gives 29% and 13% more runoff than good from the 100-year rain.",
-                    "<b>Decided:</b> keep fair, the cautious side, and have step 9 work out both, so the report shows what the choice is worth.",
+                    "<b>Decided:</b> first to keep fair, the cautious side. Step 9 then found how to use the measurement itself.",
                     "<b>Pavement is counted once.</b> Developed land takes its paved share from the impervious layer, at CN 98, and "
                     "the rest counts as lawn in good condition. TR-55's own urban rows, which already include pavement, aren't used.",
                 ],
@@ -652,13 +653,26 @@ STAGES = [
             (
                 9,
                 "Composite curve number",
-                "planned",
+                "done",
                 "Give each cell a curve number from its cover and soil, then average by area.",
                 [
-                    "<b>Watch for:</b> averaging curve numbers gives less runoff than averaging the runoff itself, above all "
-                    "where pavement sits beside open ground. Work out both for Lena Gulch and report the gap.",
-                    "<b>Watch for:</b> table 2-2d has no group A value except for desert shrub. Decide the rule and state it.",
-                    "<b>Options:</b> dry (AMC I) and wet (AMC III) starting conditions.",
+                    f"<b>Done:</b> {code('src/hydroreport/cn.py')} gives every cell its curve number and averages them over the "
+                    "land that reaches the outlet: 76.0 for Big Arroyo, 70.8 for Rock Creek and 82.3 for Lena Gulch.",
+                    "<b>Checked:</b> separate code, reading 40,000 random points per basin from the original soil polygons and "
+                    "30 m land cover, gives 76.0, 70.8 and 82.2. Three worked examples in the handbook come out right.",
+                    "<b>Finding: how you average matters.</b> Most programs average the curve numbers, then work out the runoff "
+                    "once. The handbook (chapter 10) says that working out each part's runoff and averaging that “always "
+                    "gives the correct result”. In the 2-year storm the second way gives 27% more at Lena Gulch and 32% "
+                    "more at Rock Creek; in the 100-year, 3% to 4%. <b>Decided:</b> the second.",
+                    "<b>Finding: Big Arroyo's measured cover has its own curve number.</b> Chapter 9 draws curve numbers against "
+                    "ground cover, and the table's fair and good rows are that graph at 50% and 85%. At the measured "
+                    "75.5% of the grassland the basin comes to 76.0, near good (74.6) and well below fair (81.8). "
+                    "Fair gives 21% more runoff than the measured cover in the 100-year storm, and 49% more in the 2-year. <b>Decided:</b> the measured cover, with fair shown as the cautious case.",
+                    "<b>Group A rule:</b> the semiarid table has no group A values, so group B's are used, which errs toward more "
+                    "runoff. It touches 3% of Lena Gulch and less elsewhere, and is worth less than one curve number.",
+                    "<b>Pavement drains straight to the streams</b> in these numbers. If all of Lena Gulch's drained onto lawns "
+                    "first, its curve number would be 79.4.",
+                    "<b>Rock Creek is uncertain.</b> Its two soil surveys give 66.6 east of the seam and 73.0 west of it.",
                 ],
             ),
         ],
@@ -669,7 +683,7 @@ STAGES = [
                 "Composite CN within the range you'd expect for that land use",
                 "Every assumption logged",
             ],
-            "Where it stands: not started.",
+            "Where it stands: met.",
         ),
     },
     {
@@ -798,7 +812,7 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
-    "<b>Start step 9:</b> combine cover and soil into curve numbers.",
+    "<b>Start step 10:</b> build the design storms.",
 ]
 
 
@@ -986,6 +1000,55 @@ def soil_table() -> list:
     ]
 
 
+def curve_table() -> list:
+    """Composite curve numbers and runoff under each assumption, from scripts/curve_numbers.py."""
+    t = pd.read_csv(SAVED / "composite.csv").set_index(["slug", "case", "years"])
+    slugs = ("big_arroyo", "rock_creek", "lena_gulch")
+    cases = {
+        "chosen": "<b>As chosen</b>",
+        "fair": "Everything in fair condition",
+        "good": "Everything in good condition",
+        "dominant soils": "Main soil of each unit only",
+        "dry": "Dry ground before the storm (AMC I)",
+        "wet": "Wet ground before the storm (AMC III)",
+    }
+    rows = [["Curve number (100-year runoff, in)", "Big Arroyo", "Rock Creek", "Lena Gulch"]]
+    for case, label in cases.items():
+        cells = [t.loc[(s, case, 100)] if (s, case, 100) in t.index else None for s in slugs]
+        rows.append([label, *("—" if c is None else f"{c.cn:.1f}  ({c.runoff_in:.2f})" for c in cells)])
+    ways = {"runoff_in": "averaging the runoff", "runoff_from_average_cn_in": "averaging the curve numbers"}
+    compare = [["Runoff (in), chosen settings", "Big Arroyo", "Rock Creek", "Lena Gulch"]]
+    for years in (2, 10, 100):
+        for column, label in ways.items():
+            compare.append([f"{years}-year, {label}", *(f"{t.loc[(s, 'chosen', years), column]:.2f}" for s in slugs)])
+    widths = [2.75 * inch, 1.25 * inch, 1.25 * inch, 1.25 * inch]
+    return [
+        KeepTogether(
+            [
+                table(rows, widths),
+                Spacer(1, 3),
+                P(
+                    "Chosen: measured ground cover at Big Arroyo, good condition elsewhere, every soil counted, average ground (AMC II). Lawns are "
+                    "always good. Runoff is from 24 hours of rain, averaging each part's.",
+                    "small",
+                ),
+            ]
+        ),
+        Spacer(1, 8),
+        KeepTogether([table(compare, widths), Spacer(1, 8)]),
+        KeepTogether(
+            [
+                Image(str(FIG_CN_MAP), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_CN_MAP)),
+                P(
+                    "Curve numbers, at one scale. The gap in Lena Gulch is the quarry, whose water stays in it.",
+                    "small",
+                ),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
 def storm_shape(peaks: tuple[float, float]) -> list:
     return [
         KeepTogether(
@@ -1083,7 +1146,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The terrain "
             "of all three basins is ready and their watersheds are traced. Two match StreamStats within 2%. Lena Gulch is "
             "6.3% smaller, mostly in its suburbs. Their shape and steepness are measured, which completes stage 2. "
-            "Their land cover and soils are mapped and ready for TR-55's tables. There are no curve numbers or floods yet."
+            "Their land cover and soils are combined into curve numbers of 76, 71 and 82, which completes stage 3. There are no floods yet."
         ),
         Spacer(1, 6),
         P("What to do next", "h2"),
@@ -1094,8 +1157,9 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                 "<b>The three test basins are agreed:</b> Big Arroyo, Rock Creek and Lena Gulch (step 2).",
                 "<b>Storms are built from each site's Atlas 14 rainfall,</b> not the Type II pattern the plan named, which the "
                 "NRCS handbook says to stop using here. Type II stays as an option (step 10).",
-                "<b>Rangeland at Big Arroyo counts as fair condition,</b> not good. The other basins keep good. New measurements put it "
-                "close to the line between the two, so step 9 works out both (step 7).",
+                "<b>Big Arroyo uses its measured ground cover,</b> 75.5% on the grassland. Fair condition, the first choice, is "
+                "shown as the cautious case. The other basins use good (step 9).",
+                "<b>Each part's runoff is worked out, then averaged,</b> instead of averaging curve numbers first (step 9).",
                 "<b>Every soil in a map unit counts,</b> by its share, not only the main one (step 8).",
                 "<b>Lena Gulch's area is accepted at 6.3% below StreamStats,</b> as a stated limit of terrain in towns (step 5).",
                 "<b>The quarry's 227 acres stay out of Lena Gulch's flood,</b> since their water can't reach the gauge (step 5).",
@@ -1249,7 +1313,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                     "Ground",
                     "Combine land cover and soils into a curve number for each cell, and average them.",
                     "NLCD 2021<br/>SSURGO",
-                    "cover.py *<br/>soils.py *<br/>cn.py",
+                    "cover.py *<br/>soils.py *<br/>cn.py *",
                     "7–9",
                 ],
                 ["Storm", "Look up 24-hour depths and spread them over the day.", "NOAA Atlas 14", "rain.py *", "10"],
@@ -1350,6 +1414,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
         6: shape_table,
         7: cover_table,
         8: soil_table,
+        9: curve_table,
         10: lambda: storm_shape(storm_peaks),
         13: reference_table,
     }
@@ -1369,7 +1434,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             [
                 P("5. Running it yourself", "h1"),
                 P(
-                    "So far the tests, the reference data, the terrain, the watersheds, their measures, land cover and soils, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
+                    "So far the tests, the reference data, the terrain, the watersheds, their measures, land cover, soils and curve numbers, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
                 ),
                 listing(
                     """
@@ -1384,6 +1449,7 @@ python scripts/watersheds.py      # trace the watersheds, under a minute
 python scripts/morphometrics.py   # measure them, under a minute
 python scripts/landcover.py       # map their land cover, under a minute
 python scripts/soils.py           # map their soils, under a minute
+python scripts/curve_numbers.py   # work out their curve numbers, under a minute
 python docs/build_guide.py        # rebuild this guide
 """
                 ),
@@ -1413,7 +1479,7 @@ print(round(flow.max()), "cfs")
                         ["docs/", "This guide, build_guide.py, method.md, scope.md and the figures", "Started"],
                         [
                             "src/hydroreport/",
-                            "The program: settings, terrain, watersheds, shape, land cover, soils, rainfall, hydrographs, USGS data",
+                            "The program: settings, terrain, watersheds, shape, land cover, soils, curve numbers, rainfall, hydrographs, USGS data",
                             "Started",
                         ],
                         ["studies/", "One YAML file per study: outlet, projection, storms, options", "Started"],
@@ -1423,6 +1489,7 @@ print(round(flow.max()), "cfs")
                         ["scripts/morphometrics.py", "Measures the watersheds and draws their curves", "Done"],
                         ["scripts/landcover.py", "Maps the land cover and matches it to TR-55", "Done"],
                         ["scripts/soils.py", "Maps the hydrologic soil groups", "Done"],
+                        ["scripts/curve_numbers.py", "Combines cover and soil into curve numbers", "Done"],
                         [
                             "data/test_basins/",
                             "Outlines, peaks, rainfall, USGS floods and the results so far",
@@ -1481,8 +1548,10 @@ print(round(flow.max()), "cfs")
                         "Hydrographs (2007), "
                         "<link href='https://directives.nrcs.usda.gov/sites/default/files2/1720461096/Chapter%2016%20-%20Hydrographs.pdf' "
                         "color='#257de0'>PDF</link>; chapter 9, Hydrologic Soil-Cover Complexes (2004), "
-                        "<link href='https://www.damtoolbox.org/images/0/04/NEH9.pdf' color='#257de0'>PDF</link>. Chapter 10 is "
-                        "still to be read.",
+                        "<link href='https://www.damtoolbox.org/images/0/04/NEH9.pdf' color='#257de0'>PDF</link>; chapter 10, "
+                        "Estimation of Direct Runoff from Storm Rainfall (2004), "
+                        "<link href='https://mail.irrigationtoolbox.com/NEH/Part630_Hydrology/H_210_630_10.pdf' "
+                        "color='#257de0'>PDF</link>.",
                         "NOAA (2013). <i>Atlas 14: Precipitation-Frequency Atlas of the United States</i>, Volume 8, Version 2. "
                         "<link href='https://hdsc.nws.noaa.gov/pfds/' color='#257de0'>Data server</link>.",
                         "USGS (2016). <i>Paleoflood Investigations to Improve Peak-Streamflow Regional-Regression Equations for "

@@ -46,7 +46,7 @@ Sources, by short name:
 P is the rain so far, Q the runoff so far, S the most the ground can hold back and Ia what is lost before runoff starts. For a hydrograph, apply it to the *cumulative* rain at each time step and take differences. Applying it to each step's rain alone gives far too little runoff.
 
 - The curve numbers in TR-55 assume Ia = 0.2 S and average moisture (AMC II). Changing the ratio means changing the curve numbers too.
-- The method is weakest when runoff is under about half an inch, which is the usual case here in the 2- to 10-year storms.
+- The method is weakest when runoff is under about half an inch, which here means the 2-year storm at Big Arroyo and Rock Creek.
 
 ## 5. Curve number (TR-55 table 2-2, NEH 9)
 
@@ -67,12 +67,17 @@ One value per combination of land cover and hydrologic soil group, weighted by a
 - **Shrubland differs by place.** Big Arroyo's is mostly juniper (LANDFIRE), Rock Creek's a mix in which Gambel oak is the main shrub, Lena Gulch's grass with about 14% shrubs, so they use pinyon-juniper, oak-aspen and herbaceous.
 - **Conifer forest has no semiarid row.** "Woods" comes from wetter regions. Rock Creek is 93% evergreen, so its curve number rests on that row.
 
-- **Semiarid land has its own table.** Table 2-2d covers herbaceous range, oak-aspen, pinyon-juniper, sagebrush and desert shrub. Table 2-2c's "pasture, grassland or range" is for humid regions. Table 2-2d has no group A values except for desert shrub, so a rule is needed for group A.
-- **"Good" condition is a strong assumption on the plains.** In table 2-2d it means more than 70% ground cover. For herbaceous range on group B soil, good is CN 62 and fair (30 to 70% cover) is CN 71. **Decided:** fair for Big Arroyo, good elsewhere. Satellite estimates (Rangeland Analysis Platform, 1986–2024) put Big Arroyo's grassland at 66 to 84% cover, median 75.5%, with an error of about 10 points. That leans toward good without settling it. Fair stays, as the cautious side, and step 9 gives both.
+- **Semiarid land has its own table.** Table 2-2d covers herbaceous range, oak-aspen, pinyon-juniper, sagebrush and desert shrub. Table 2-2c's "pasture, grassland or range" is for humid regions. Table 2-2d has no group A values except for desert shrub, so those rows use group B's value there. That errs toward more runoff. Even at CN 30 instead, no test basin's composite would change by as much as 1.
+- **"Good" condition is a strong assumption on the plains.** In table 2-2d it means more than 70% ground cover. For herbaceous range on group B soil, good is CN 62 and fair (30 to 70% cover) is CN 71. So Big Arroyo uses its measured cover, and the other basins good. Satellite estimates (Rangeland Analysis Platform, 1986–2024) put Big Arroyo's grassland at 66 to 84% cover, median 75.5%, with an error of about 10 points. The composite is 81.8 in fair condition and 74.6 in good.
 - **Don't count pavement twice.** TR-55's urban districts already include their pavement. Use either those, or the impervious layer with CN 98 plus open space for the rest.
 - Dual soil groups (A/D, B/D, C/D) count as D unless the land is drained.
 - **Count every soil in a map unit.** `src/hydroreport/soils.py` keeps the share of each group in a SSURGO unit, from its components' percentages; components with no group are left out. The dominant group alone calls 98.5% of Rock Creek D, but 19% is B, which is worth about 4 curve numbers in forest.
-- **Surveys don't always agree.** Rock Creek lies across two, El Paso County (CO625) and Pikes Peak (CO640), and the share of group B changes abruptly where they meet.
+- **Surveys don't always agree.** Rock Creek lies across two, El Paso County (CO625) and Pikes Peak (CO640), and the share of group B changes abruptly where they meet. The composite is 66.6 on one side and 73.0 on the other.
+- **A measured ground cover can be used directly.** NEH 9 figures 9-1 and 9-2 draw CN against cover density for herbaceous, oak-aspen, juniper and sage. Table 2-2d's poor, fair and good rows are those lines read at 15, 50 and 85%. `cn.numbers` interpolates between them. **Decided:** Big Arroyo uses 75.5% for its grassland and 80.9% for its juniper, which gives 76.0, and the report shows fair as the cautious case. If the cover were 10 points lower, the satellites' error, it would be about 78. The study option is `ground_cover`.
+- **Decided: average the runoff, not the curve numbers.** NEH 10 says weighting each part's runoff "always gives the correct result (in terms of the given data)", while weighting CN "either under- or over-estimates" it when the parts differ. WinTR-55 and WinTR-20 weight CN. Weighting runoff gives 27% more at Lena Gulch and 32% more at Rock Creek in the 2-year storm, and 3 to 4% more in the 100-year. `src/hydroreport/cn.py` gives both.
+- **Dry and wet ground (AMC I and III)** come from NEH 10 table 10-1, applied to each part's curve number.
+- **All pavement counts as connected** to the streams (NEH 9 equation 9-1). With none of it connected (equation 9-2), Lena Gulch's composite falls from 82.3 to 79.4.
+- **Only land that reaches the outlet counts.** Lena Gulch's quarry is left out.
 
 ## 6. Design rainfall (NEH 4, NOAA Atlas 14 volume 8)
 

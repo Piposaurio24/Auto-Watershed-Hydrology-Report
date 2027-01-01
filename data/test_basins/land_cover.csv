@@ -1,7 +1,7 @@
 slug,nlcd,name,acres,share_pct,contributing_share_pct,impervious_pct,tr55_row,condition
-big_arroyo,71,Grassland,6554.19,65.1,65.1,0.02,herbaceous,fair
-big_arroyo,52,Shrubland,3028.57,30.08,30.08,0.13,pinyon_juniper,fair
-big_arroyo,42,Evergreen forest,481.82,4.79,4.79,0.0,pinyon_juniper,fair
+big_arroyo,71,Grassland,6554.19,65.1,65.1,0.02,herbaceous,75.5% cover
+big_arroyo,52,Shrubland,3028.57,30.08,30.08,0.13,pinyon_juniper,80.9% cover
+big_arroyo,42,Evergreen forest,481.82,4.79,4.79,0.0,pinyon_juniper,80.9% cover
 big_arroyo,95,Emergent wetlands,2.07,0.02,0.02,0.0,meadow,any
 big_arroyo,23,"Developed, medium intensity",0.5,0.0,0.0,61.5,open_space,good
 big_arroyo,21,"Developed, open space",0.25,0.0,0.0,1.0,open_space,good

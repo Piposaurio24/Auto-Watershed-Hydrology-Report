@@ -14,6 +14,7 @@ CHOICES = {
     "amc": ("I", "II", "III"),
     "rainfall_distribution": ("type_ii", "atlas14"),
 }
+MEASURABLE = ("herbaceous", "oak_aspen", "pinyon_juniper", "sagebrush")  # the covers NEH 630 draws against density
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,8 @@ class Options:
     hydrologic_condition: str = "good"
     shrub_cover: str = "herbaceous"  # the TR-55 row for shrubland, which means something else in each place
     evergreen_cover: str = "woods"  # the TR-55 row for evergreen forest
+    # measured ground cover, percent, by TR-55 row; it takes the place of the condition for that row
+    ground_cover: dict[str, float] = field(default_factory=dict)
     amc: str = "II"
     ia_ratio: float = 0.2
     rainfall_distribution: str = "atlas14"
@@ -38,6 +41,11 @@ class Options:
         for name in ("box_km", "snap_distance_m", "stream_threshold_sqmi", "ia_ratio", "peak_rate_factor"):
             if not getattr(self, name) > 0:
                 raise ValueError(f"{name} must be above zero")
+        for row, percent in self.ground_cover.items():
+            if row not in MEASURABLE or not 0 <= percent <= 100:
+                raise ValueError(
+                    f"ground_cover takes 0 to 100 percent for {', '.join(MEASURABLE)}, not {row}: {percent}"
+                )
 
 
 @dataclass(frozen=True)

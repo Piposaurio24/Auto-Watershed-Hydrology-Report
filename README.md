@@ -4,7 +4,7 @@
 
 **Pick a point on a stream and get a hydrology study back:** the watershed above it, its shape and slope, a curve number from its land cover and soils, and the flood it would send down in the 2- to 100-year storms.
 
-> **Status: early.** The program traces and measures the three test watersheds and maps their land cover and soils, and its runoff and hydrograph equations are written and tested. Curve numbers, floods and the report are still to come. This is an academic tool, not for design.
+> **Status: early.** The program traces and measures the three test watersheds and works out their curve numbers from land cover and soils, and its runoff and hydrograph equations are written and tested. Floods and the report are still to come. This is an academic tool, not for design.
 
 ![The three test basins, drawn to the same scale, and each one's yearly peak flows](docs/figures/test_basins.png)
 
@@ -21,6 +21,14 @@ Three Colorado basins with USGS stream gauges, one of each kind of land: rangela
 Lena Gulch misses the 5% target. The difference lies mostly in its suburbs, where streets and storm drains can carry water across the divides that terrain shows.
 
 ![The traced watersheds over StreamStats' outlines, with streams and longest flow paths](docs/figures/watersheds.png)
+
+| | Land | Curve number |
+|---|---|---|
+| Big Arroyo | Rangeland, 75% of it covered by plants or litter | 76.0 |
+| Rock Creek | Pine and fir forest on rocky ground | 70.8 |
+| Lena Gulch | Suburb, 27% paved, below foothills | 82.3 |
+
+![Curve number maps of the three test basins](docs/figures/curve_numbers.png)
 
 ## Set it up
 
@@ -41,6 +49,7 @@ python scripts/watersheds.py      # trace the watersheds, under a minute
 python scripts/morphometrics.py   # measure their shape and slope, under a minute
 python scripts/landcover.py       # map their land cover, under a minute
 python scripts/soils.py           # map their soils, under a minute
+python scripts/curve_numbers.py   # work out their curve numbers, under a minute
 python docs/build_guide.py        # rebuild the project guide
 ```
 
@@ -48,7 +57,7 @@ python docs/build_guide.py        # rebuild the project guide
 
 | Path | Contents |
 |---|---|
-| `src/hydroreport/` | The program. So far: settings, terrain, watersheds, shape and slope, land cover, soils, rainfall, runoff and hydrographs, USGS data |
+| `src/hydroreport/` | The program. So far: settings, terrain, watersheds, shape and slope, land cover, soils, curve numbers, rainfall, runoff and hydrographs, USGS data |
 | `studies/` | One settings file per study |
 | `scripts/test_basins.py` | Downloads the reference data |
 | `scripts/terrain.py` | Downloads the test basins' terrain, checks it and draws it |
@@ -56,6 +65,7 @@ python docs/build_guide.py        # rebuild the project guide
 | `scripts/morphometrics.py` | Measures the test basins' shape, slope and elevations |
 | `scripts/landcover.py` | Maps the test basins' land cover and matches it to TR-55's tables |
 | `scripts/soils.py` | Maps the test basins' hydrologic soil groups |
+| `scripts/curve_numbers.py` | Combines cover and soil into the test basins' curve numbers |
 | `data/test_basins/` | Reference data for the test basins, and the results so far |
 | `docs/` | The [project guide (PDF)](docs/Auto_Watershed_Hydrology_Report_project_guide.pdf), the [method notes](docs/method.md) and the [scope](docs/scope.md) |
 | `tests/` | pytest; run on every push with ruff |

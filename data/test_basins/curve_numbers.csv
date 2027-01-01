@@ -1,0 +1,92 @@
+slug,cover,tr55_row,condition,group,cn,acres,share
+big_arroyo,Grassland,Herbaceous,75.5% cover,C,75.9,3568.4,0.35445
+big_arroyo,Shrubland,Pinyon-juniper,80.9% cover,D,72.1,2638.0,0.26203
+big_arroyo,Grassland,Herbaceous,75.5% cover,D,86.1,2532.0,0.2515
+big_arroyo,Evergreen forest,Pinyon-juniper,80.9% cover,D,72.1,445.7,0.04427
+big_arroyo,Grassland,Herbaceous,75.5% cover,B,64.4,338.0,0.03358
+big_arroyo,Shrubland,Pinyon-juniper,80.9% cover,C,62.4,292.6,0.02906
+big_arroyo,Grassland,Herbaceous,75.5% cover,A,64.4,114.1,0.01133
+big_arroyo,Shrubland,Pinyon-juniper,80.9% cover,B,43.0,89.9,0.00893
+big_arroyo,Evergreen forest,Pinyon-juniper,80.9% cover,C,62.4,25.3,0.00252
+big_arroyo,Evergreen forest,Pinyon-juniper,80.9% cover,B,43.0,10.8,0.00108
+big_arroyo,Pavement and roofs,Impervious,any,any,98.0,6.0,0.00059
+big_arroyo,Shrubland,Pinyon-juniper,80.9% cover,A,43.0,4.2,0.00041
+big_arroyo,Emergent wetlands,Meadow,any,C,71.0,2.0,0.00019
+big_arroyo,"Developed, open space",Open space (lawns),good,C,74.0,0.2,2e-05
+big_arroyo,"Developed, medium intensity",Open space (lawns),good,C,74.0,0.2,2e-05
+big_arroyo,"Developed, low intensity",Open space (lawns),good,C,74.0,0.1,1e-05
+big_arroyo,Emergent wetlands,Meadow,any,D,78.0,0.1,1e-05
+big_arroyo,"Developed, open space",Open space (lawns),good,D,80.0,0.0,0.0
+big_arroyo,"Developed, medium intensity",Open space (lawns),good,D,80.0,0.0,0.0
+big_arroyo,"Developed, low intensity",Open space (lawns),good,D,80.0,0.0,0.0
+rock_creek,Evergreen forest,Woods,good,D,77.0,3233.8,0.74562
+rock_creek,Evergreen forest,Woods,good,B,55.0,752.2,0.17343
+rock_creek,Deciduous forest,Oak-aspen and mountain brush,good,D,48.0,108.7,0.02507
+rock_creek,Shrubland,Oak-aspen and mountain brush,good,D,48.0,77.0,0.01775
+rock_creek,Evergreen forest,Woods,good,A,30.0,42.7,0.00983
+rock_creek,Deciduous forest,Oak-aspen and mountain brush,good,B,30.0,34.3,0.0079
+rock_creek,Shrubland,Oak-aspen and mountain brush,good,B,30.0,25.5,0.00588
+rock_creek,Grassland,Herbaceous,good,D,85.0,14.5,0.00334
+rock_creek,Pavement and roofs,Impervious,any,any,98.0,10.4,0.0024
+rock_creek,Mixed forest,Woods,good,D,77.0,7.6,0.00175
+rock_creek,"Developed, open space",Open space (lawns),good,D,80.0,5.4,0.00125
+rock_creek,Grassland,Herbaceous,good,A,62.0,4.9,0.00113
+rock_creek,Woody wetlands,Woods,good,D,77.0,4.9,0.00112
+rock_creek,Deciduous forest,Oak-aspen and mountain brush,good,A,30.0,4.0,0.00091
+rock_creek,Mixed forest,Woods,good,B,55.0,3.9,0.0009
+rock_creek,"Developed, open space",Open space (lawns),good,B,61.0,3.7,0.00085
+rock_creek,Evergreen forest,Woods,good,C,70.0,1.8,0.00042
+rock_creek,Grassland,Herbaceous,good,B,62.0,0.9,0.0002
+rock_creek,Woody wetlands,Woods,good,B,55.0,0.5,0.00012
+rock_creek,Emergent wetlands,Meadow,any,D,78.0,0.3,6e-05
+rock_creek,Emergent wetlands,Meadow,any,A,30.0,0.2,4e-05
+rock_creek,Mixed forest,Woods,good,C,70.0,0.1,3e-05
+rock_creek,Emergent wetlands,Meadow,any,B,58.0,0.0,0.0
+lena_gulch,Pavement and roofs,Impervious,any,any,98.0,1350.3,0.26749
+lena_gulch,Shrubland,Herbaceous,good,D,85.0,729.0,0.14441
+lena_gulch,Grassland,Herbaceous,good,D,85.0,466.3,0.09237
+lena_gulch,"Developed, low intensity",Open space (lawns),good,C,74.0,429.1,0.08501
+lena_gulch,"Developed, medium intensity",Open space (lawns),good,C,74.0,283.3,0.05611
+lena_gulch,Grassland,Herbaceous,good,C,74.0,259.4,0.05138
+lena_gulch,Evergreen forest,Woods,good,D,77.0,247.4,0.04902
+lena_gulch,Shrubland,Herbaceous,good,C,74.0,230.6,0.04568
+lena_gulch,"Developed, open space",Open space (lawns),good,C,74.0,198.6,0.03934
+lena_gulch,Evergreen forest,Woods,good,C,70.0,114.0,0.02258
+lena_gulch,"Developed, low intensity",Open space (lawns),good,D,80.0,105.5,0.0209
+lena_gulch,Shrubland,Herbaceous,good,B,62.0,89.6,0.01775
+lena_gulch,"Developed, open space",Open space (lawns),good,D,80.0,86.2,0.01708
+lena_gulch,Shrubland,Herbaceous,good,A,62.0,78.5,0.01556
+lena_gulch,Grassland,Herbaceous,good,A,62.0,69.7,0.0138
+lena_gulch,Grassland,Herbaceous,good,B,62.0,46.3,0.00918
+lena_gulch,"Developed, medium intensity",Open space (lawns),good,D,80.0,43.1,0.00854
+lena_gulch,"Developed, high intensity",Open space (lawns),good,C,74.0,41.7,0.00825
+lena_gulch,"Developed, low intensity",Open space (lawns),good,B,61.0,38.3,0.0076
+lena_gulch,"Developed, medium intensity",Open space (lawns),good,B,61.0,25.8,0.00511
+lena_gulch,"Developed, open space",Open space (lawns),good,B,61.0,21.7,0.0043
+lena_gulch,Barren land,"Fallow, bare soil",any,D,94.0,11.1,0.0022
+lena_gulch,Woody wetlands,Woods,good,C,70.0,9.8,0.00194
+lena_gulch,"Developed, low intensity",Open space (lawns),good,A,39.0,8.0,0.00158
+lena_gulch,"Developed, high intensity",Open space (lawns),good,D,80.0,6.0,0.00119
+lena_gulch,Emergent wetlands,Meadow,any,C,71.0,5.7,0.00113
+lena_gulch,Woody wetlands,Woods,good,D,77.0,4.7,0.00093
+lena_gulch,"Developed, open space",Open space (lawns),good,A,39.0,4.6,0.00092
+lena_gulch,Barren land,"Fallow, bare soil",any,B,86.0,4.4,0.00087
+lena_gulch,Open water,Water,any,B,98.0,4.3,0.00086
+lena_gulch,"Developed, medium intensity",Open space (lawns),good,A,39.0,4.1,0.00081
+lena_gulch,Evergreen forest,Woods,good,B,55.0,3.9,0.00077
+lena_gulch,Woody wetlands,Woods,good,A,30.0,3.7,0.00074
+lena_gulch,"Developed, high intensity",Open space (lawns),good,B,61.0,3.6,0.00071
+lena_gulch,Deciduous forest,Oak-aspen and mountain brush,good,D,48.0,3.1,0.00061
+lena_gulch,Evergreen forest,Woods,good,A,30.0,3.0,0.00059
+lena_gulch,Woody wetlands,Woods,good,B,55.0,2.8,0.00056
+lena_gulch,Emergent wetlands,Meadow,any,B,58.0,2.5,0.0005
+lena_gulch,Deciduous forest,Oak-aspen and mountain brush,good,C,41.0,1.6,0.00032
+lena_gulch,Barren land,"Fallow, bare soil",any,A,77.0,1.6,0.00031
+lena_gulch,Barren land,"Fallow, bare soil",any,C,91.0,1.0,0.00021
+lena_gulch,Mixed forest,Woods,good,D,77.0,1.0,0.0002
+lena_gulch,Open water,Water,any,D,98.0,0.9,0.00019
+lena_gulch,"Developed, high intensity",Open space (lawns),good,A,39.0,0.6,0.00013
+lena_gulch,Mixed forest,Woods,good,C,70.0,0.6,0.00011
+lena_gulch,Emergent wetlands,Meadow,any,D,78.0,0.4,7e-05
+lena_gulch,Deciduous forest,Oak-aspen and mountain brush,good,B,30.0,0.4,7e-05
+lena_gulch,Open water,Water,any,C,98.0,0.2,4e-05

@@ -7,6 +7,9 @@ outlet:  # on StreamStats' stream cell, at the gauge
 crs: 2233  # Colorado State Plane, US survey feet
 storms: [2, 5, 10, 25, 50, 100]
 options:  # the other defaults are in src/hydroreport/config.py
-  hydrologic_condition: fair  # good would mean over 70% ground cover, too much to assume on these plains
+  ground_cover:  # percent, median of 1986-2024, Rangeland Analysis Platform: between fair and good
+    herbaceous: 75.5
+    pinyon_juniper: 80.9  # measured on the shrubland, used for the evergreen too
+  hydrologic_condition: fair  # the cautious case, for comparison, and for any cover with no measurement
   shrub_cover: pinyon_juniper  # LANDFIRE maps over half of the shrubland as juniper
   evergreen_cover: pinyon_juniper

@@ -35,10 +35,13 @@ def test_saved_peaks_and_rain_cover_every_gauge():
     assert (rain.sort_values("years").groupby(["gauge", "hours"]).depth_in.diff().dropna() >= 0).all()
 
 
-def test_big_arroyo_is_fair_rangeland_and_the_rest_keep_the_defaults():
+def test_big_arroyo_uses_its_measured_cover_and_the_rest_keep_the_defaults():
     options = {load_study(p).slug: load_study(p).options for p in STUDIES}
     juniper = {"shrub_cover": "pinyon_juniper", "evergreen_cover": "pinyon_juniper"}
-    assert options["big_arroyo"] == Options(hydrologic_condition="fair", rainfall_distribution="atlas14", **juniper)
+    measured = {"herbaceous": 75.5, "pinyon_juniper": 80.9}
+    assert options["big_arroyo"] == Options(hydrologic_condition="fair", ground_cover=measured, **juniper)
+    yearly = pd.read_csv(SAVED / "ground_cover.csv")
+    assert [yearly.grassland_pct.median(), yearly.shrubland_pct.median()] == list(measured.values())
     assert options["rock_creek"] == Options(shrub_cover="oak_aspen")
     assert options["lena_gulch"] == Options()
 
@@ -61,6 +64,9 @@ def test_swapped_coordinates_are_refused(tmp_path):
 def test_options_allow_only_known_values():
     with pytest.raises(ValueError, match="hydrologic_condition"):
         Options(hydrologic_condition="excellent")
+    for wrong in ({"woods": 50}, {"herbaceous": 140}):
+        with pytest.raises(ValueError, match="ground_cover"):
+            Options(ground_cover=wrong)
 
 
 def test_reading_a_usgs_peak_file():
