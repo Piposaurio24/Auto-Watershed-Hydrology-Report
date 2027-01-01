@@ -1,0 +1,1276 @@
+"""Build docs/Auto_Watershed_Hydrology_Report_project_guide.pdf, the project guide.
+
+    python docs/build_guide.py
+
+Needs the packages in requirements.txt and the saved files in data/test_basins/. Draws its figures into docs/figures/
+first. Rerun it after each step: update the STAGES list (step status, details, checkpoint notes), NEXT_ACTIONS and
+anything in the sections that changed.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (
+    Flowable,
+    Image,
+    KeepTogether,
+    ListFlowable,
+    ListItem,
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+from reportlab.platypus.tableofcontents import TableOfContents
+
+from hydroreport import hydro, rain
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs" / "Auto_Watershed_Hydrology_Report_project_guide.pdf"
+FIG_DIR = ROOT / "docs" / "figures"
+FIG_COVER = FIG_DIR / "guide_hydrographs.png"
+FIG_CN = FIG_DIR / "guide_curve_numbers.png"
+FIG_STORMS = FIG_DIR / "guide_storm_shape.png"
+FIG_BASINS = FIG_DIR / "test_basins.png"  # drawn by scripts/test_basins.py
+SAVED = ROOT / "data" / "test_basins"
+REPO = "https://github.com/Piposaurio24/Auto-Watershed-Hydrology-Report"
+BOARD = "https://claude.ai/artifact/C7EDRaw2Ki4ikWWhmCinED"
+
+INK = colors.HexColor("#191919")
+INK_2 = colors.HexColor("#666666")
+RULE = colors.HexColor("#e7e7e7")
+ACCENT = colors.HexColor("#257de0")
+TINT = colors.HexColor("#f3f7fd")
+PLANNED = colors.HexColor("#b5b5b5")
+
+# --- the demonstration basin -------------------------------------------------
+# Made up, for the figures only. Its rainfall is real: Atlas 14 at Big Arroyo.
+
+DEMO_AREA, DEMO_CN, DEMO_TC = 5.0, 74, 1.5  # sq mi, curve number, hours
+DEMO_GAUGE = "07120620"
+
+
+def demo_flow(years: int, shape: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Hours, cumulative rain (in) and flow (cfs) for the demonstration basin in one storm."""
+    table = pd.read_csv(SAVED / "rain.csv", dtype={"gauge": str})
+    depths = table[(table.gauge == DEMO_GAUGE) & (table.years == years)].sort_values("hours").depth_in.to_numpy()
+    step = hydro.storm_step(DEMO_TC)
+    hours = np.arange(0, 24 + step / 2, step)
+    fallen = depths[-1] * (rain.type_ii(hours) if shape == "type_ii" else rain.nested(hours, depths))
+    flow = hydro.hydrograph(fallen, DEMO_AREA, DEMO_CN, DEMO_TC, step)
+    return np.arange(len(flow)) * step, fallen, flow
+
+
+# --- figures -----------------------------------------------------------------
+
+
+def _aspect(path: Path) -> float:
+    """Height over width of an image file, to place it in the guide undistorted."""
+    rows, cols = plt.imread(str(path)).shape[:2]
+    return rows / cols
+
+
+def _style_axes(ax) -> None:
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color("#999999")
+    ax.tick_params(colors="#666666", labelsize=8)
+
+
+def draw_cover_figure() -> dict[int, float]:
+    """Rain above, flow below, for three storms on the demonstration basin. Returns each storm's peak."""
+    fig, (top, ax) = plt.subplots(2, 1, figsize=(7.4, 4.5), dpi=220, sharex=True, height_ratios=(1, 2.6))
+    peaks = {}
+    for years, shade in ((100, "#174f91"), (10, "#257de0"), (2, "#8fbaf0")):
+        t, fallen, flow = demo_flow(years, "nested")
+        peaks[years] = float(flow.max())
+        ax.plot(t, flow, color=shade, lw=2, label=f"{years}-year storm: peak {flow.max():,.0f} cfs")
+        if years == 100:
+            n = round(0.5 / (t[1] - t[0]))
+            half_hours = fallen[::n]
+            top.bar(t[: len(fallen)][::n][1:] - 0.25, np.diff(half_hours) / 0.5, width=0.46, color="#174f91")
+    top.invert_yaxis()
+    top.set_ylabel("Rain (in/h)", fontsize=8.5, color="#666666")
+    top.text(6.2, 2.6, "100-year storm, by half hour", fontsize=8, color="#666666")
+    ax.legend(fontsize=8.5, frameon=False, loc="upper right")
+    ax.set_xlim(6, 24)
+    ax.set_ylim(0, None)
+    ax.set_xlabel("Hours from the start of the storm", fontsize=8.5, color="#666666")
+    ax.set_ylabel("Flow at the outlet (cfs)", fontsize=8.5, color="#666666")
+    for a in (top, ax):
+        _style_axes(a)
+    fig.tight_layout()
+    fig.savefig(FIG_COVER)
+    plt.close(fig)
+    return peaks
+
+
+def draw_curve_number_figure() -> None:
+    """Runoff against rain for a few curve numbers."""
+    fig, ax = plt.subplots(figsize=(7.4, 3.2), dpi=220)
+    p = np.linspace(0, 6, 300)
+    labels = {98: "98  pavement", 85: "85", 74: "74", 62: "62  good range, B soil", 48: "48"}
+    for (cn, label), shade in zip(labels.items(), ("#0f3763", "#174f91", "#257de0", "#5b9ce8", "#8fbaf0"), strict=True):
+        q = hydro.runoff(p, cn)
+        ax.plot(p, q, color=shade, lw=2)
+        ax.text(6.06, q[-1], label, fontsize=8, va="center", color="#191919")
+    ax.set_xlim(0, 7.4)
+    ax.set_xticks(range(7))
+    ax.set_ylim(0, 6)
+    ax.set_xlabel("Rain in the storm (in)", fontsize=8.5, color="#666666")
+    ax.set_ylabel("Runoff (in)", fontsize=8.5, color="#666666")
+    _style_axes(ax)
+    fig.tight_layout()
+    fig.savefig(FIG_CN)
+    plt.close(fig)
+
+
+def draw_storm_figure() -> tuple[float, float]:
+    """Two ways to spread the same 100-year depth, and the flood each makes. Returns the two peaks."""
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.4, 3.0), dpi=220)
+    peaks = []
+    for shape, name, color in (("type_ii", "Type II", "#257de0"), ("nested", "Atlas 14 at the site", "#c4472b")):
+        t, fallen, flow = demo_flow(100, shape)
+        left.plot(t[: len(fallen)], fallen, color=color, lw=2, label=name)
+        right.plot(t, flow, color=color, lw=2, label=f"{flow.max():,.0f} cfs")
+        peaks.append(float(flow.max()))
+    left.legend(fontsize=8, frameon=False, loc="upper left")
+    right.legend(fontsize=8, frameon=False, loc="upper right", title="Peak", title_fontsize=8)
+    left.set_ylabel("Rain so far (in)", fontsize=8.5, color="#666666")
+    right.set_ylabel("Flow (cfs)", fontsize=8.5, color="#666666")
+    for a in (left, right):
+        a.set_xlabel("Hours", fontsize=8.5, color="#666666")
+        a.set_xlim(8, 18)
+        a.set_ylim(0, None)
+        _style_axes(a)
+    fig.tight_layout()
+    fig.savefig(FIG_STORMS)
+    plt.close(fig)
+    return peaks[0], peaks[1]
+
+
+# --- fonts and styles ------------------------------------------------------
+
+
+def _register_fonts() -> tuple[str, str, str]:
+    fonts = Path("C:/Windows/Fonts")
+    faces = {"Sans": "segoeui.ttf", "Sans-Bold": "segoeuib.ttf", "Sans-Italic": "segoeuii.ttf"}
+    if all((fonts / f).exists() for f in faces.values()):
+        for name, f in faces.items():
+            pdfmetrics.registerFont(TTFont(name, str(fonts / f)))
+        pdfmetrics.registerFontFamily(
+            "Sans", normal="Sans", bold="Sans-Bold", italic="Sans-Italic", boldItalic="Sans-Bold"
+        )
+        return "Sans", "Sans-Bold", "Sans-Italic"
+    return "Helvetica", "Helvetica-Bold", "Helvetica-Oblique"
+
+
+REG, BOLD, ITAL = _register_fonts()
+
+S = {
+    "title": ParagraphStyle("title", fontName=BOLD, fontSize=26, leading=32, textColor=INK, spaceAfter=10),
+    "subtitle": ParagraphStyle("subtitle", fontName=REG, fontSize=13, leading=18, textColor=INK_2, spaceAfter=4),
+    "h1": ParagraphStyle(
+        keepWithNext=1, name="h1", fontName=BOLD, fontSize=17, leading=22, textColor=INK, spaceBefore=6, spaceAfter=8
+    ),
+    "h2": ParagraphStyle(
+        "h2", fontName=BOLD, fontSize=12.5, leading=17, textColor=INK, spaceBefore=10, spaceAfter=4, keepWithNext=1
+    ),
+    "stage": ParagraphStyle(
+        "stage", fontName=BOLD, fontSize=14, leading=19, textColor=INK, spaceBefore=14, spaceAfter=8
+    ),
+    "body": ParagraphStyle("body", fontName=REG, fontSize=10.5, leading=15, textColor=INK, spaceAfter=6),
+    "small": ParagraphStyle("small", fontName=REG, fontSize=9, leading=12.5, textColor=INK_2, spaceAfter=4),
+    "cell": ParagraphStyle("cell", fontName=REG, fontSize=9, leading=12, textColor=INK),
+    "cellb": ParagraphStyle("cellb", fontName=BOLD, fontSize=9, leading=12, textColor=INK),
+    "box": ParagraphStyle("box", fontName=REG, fontSize=8.3, leading=10.5, textColor=INK, alignment=TA_CENTER),
+    "boxb": ParagraphStyle("boxb", fontName=BOLD, fontSize=9.3, leading=12, textColor=INK, alignment=TA_CENTER),
+    "eq": ParagraphStyle("eq", fontName=REG, fontSize=10.5, leading=16, textColor=INK, leftIndent=24, spaceAfter=6),
+    "code": ParagraphStyle(
+        "code",
+        fontName="Courier",
+        fontSize=8.8,
+        leading=12,
+        textColor=INK,
+        leftIndent=8,
+        backColor=colors.HexColor("#f5f5f5"),
+        borderPadding=(6, 6, 6, 6),
+        spaceBefore=4,
+        spaceAfter=10,
+    ),
+}
+
+
+INDEX_LEVEL = {"h1": 0, "h2": 1, "stage": 1, "step": 2}
+
+
+class Heading(Paragraph):
+    """A heading that adds itself to the contents page and to the PDF viewer's bookmarks when it is drawn."""
+
+    def __init__(self, text: str, style: str):
+        super().__init__(text, S["h2" if style == "step" else style])
+        self.level = INDEX_LEVEL[style]
+        self.entry = text
+
+    def draw(self) -> None:
+        key = "".join(c if c.isalnum() else "-" for c in self.entry)
+        self.canv.bookmarkHorizontal(key, 0, self.height + 12)
+        self.canv.addOutlineEntry(self.entry, key, self.level, closed=self.level > 0)
+        self.canv._doctemplate.notify("TOCEntry", (self.level, self.entry, self.canv.getPageNumber(), key))
+        super().draw()
+
+
+def P(text: str, style: str = "body") -> Paragraph:
+    return Heading(text, style) if style in INDEX_LEVEL else Paragraph(text, S[style])
+
+
+def contents() -> list:
+    """The clickable index. Its page numbers come from the headings, so the guide is built more than once."""
+    toc = TableOfContents()
+    toc.dotsMinLevel = 0
+    toc.tableStyle = TableStyle(
+        [(f"{side}PADDING", (0, 0), (-1, -1), 0) for side in ("LEFT", "RIGHT", "TOP", "BOTTOM")]
+    )
+    toc.levelStyles = [
+        ParagraphStyle("toc0", fontName=BOLD, fontSize=10.5, leading=14, textColor=INK, spaceBefore=6),
+        ParagraphStyle("toc1", fontName=REG, fontSize=9.5, leading=14.5, textColor=INK, leftIndent=14),
+        ParagraphStyle("toc2", fontName=REG, fontSize=9.5, leading=14.5, textColor=INK_2, leftIndent=28),
+    ]
+    return [Anchor(), Paragraph("Contents", S["h1"]), P("Click a line to go to it.", "small"), toc, PageBreak()]
+
+
+class Anchor(Flowable):
+    """Marks the contents page, for the link at the foot of every page."""
+
+    def wrap(self, *_) -> tuple[float, float]:
+        return 0, 0
+
+    def draw(self) -> None:
+        self.canv.bookmarkHorizontal("contents", 0, 40)
+        self.canv.addOutlineEntry("Contents", "contents", 0)
+
+
+def code(text: str) -> str:
+    return f"<font face='Courier'>{text}</font>"
+
+
+def bullets(items: list[str], style: str = "body") -> ListFlowable:
+    return ListFlowable(
+        [ListItem(P(i, style), leftIndent=12, bulletColor=INK_2) for i in items],
+        bulletType="bullet",
+        start="•",
+        leftIndent=12,
+        bulletFontName=REG,
+        bulletFontSize=9,
+    )
+
+
+def table(rows: list[list[str]], widths: list[float], header: bool = True) -> Table:
+    data = [[P(c, "cellb" if (header and r == 0) else "cell") for c in row] for r, row in enumerate(rows)]
+    t = Table(data, colWidths=widths, repeatRows=1 if header else 0)
+    style = [
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LINEBELOW", (0, 0), (-1, -1), 0.5, RULE),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+    ]
+    if header:
+        style += [("LINEBELOW", (0, 0), (-1, 0), 1, INK_2)]
+    t.setStyle(TableStyle(style))
+    return t
+
+
+def callout(text: str) -> Table:
+    t = Table([[P(text, "body")]], colWidths=[6.5 * inch])
+    t.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), TINT),
+                ("LINEBEFORE", (0, 0), (0, -1), 3, ACCENT),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    return t
+
+
+STATUS = {
+    "done": ("Done", ACCENT, "#257de0"),
+    "progress": ("In progress", colors.HexColor("#8fbaf0"), "#257de0"),
+    "planned": ("Planned", PLANNED, "#888888"),
+}
+
+
+def step(number: int, title: str, status: str, what: str, details: list[str]) -> list:
+    label, badge, label_color = STATUS[status]
+    head = Table(
+        [
+            [
+                P(f"<font color='#ffffff'><b>{number}</b></font>", "boxb"),
+                Heading(f"{number}. {title}", "step"),
+                P(f"<font color='{label_color}'>{label}</font>", "small"),
+            ]
+        ],
+        colWidths=[0.36 * inch, 5.29 * inch, 0.85 * inch],
+    )
+    head.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (0, 0), badge),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (1, 0), (1, 0), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ]
+        )
+    )
+    return [KeepTogether([head, Spacer(1, 4), P(what), bullets(details)]), Spacer(1, 6)]
+
+
+def checkpoint(title: str, items: list[str], status: str) -> list:
+    """A stage's gray checkpoint: don't move on until every item is true."""
+    body = [P(f"<b>{title}</b>", "cell"), bullets(items, "cell"), P(status, "small")]
+    t = Table([[body]], colWidths=[6.5 * inch])
+    t.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f2f2f2")),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ]
+        )
+    )
+    return [KeepTogether([t]), Spacer(1, 14)]
+
+
+def listing(text: str) -> Paragraph:
+    """A code block; keeps line breaks and indentation."""
+    safe = text.strip("\n").replace("&", "&amp;").replace("<", "&lt;").replace(" ", "&nbsp;").replace("\n", "<br/>")
+    return Paragraph(safe, S["code"])
+
+
+def pipeline_diagram() -> Table:
+    boxes = [  # (name, description, built yet?)
+        ("Terrain", "Get and clean<br/>the DEM", False),
+        ("Watershed", "Outline, streams,<br/>shape", False),
+        ("Ground", "Cover, soils,<br/>curve number", False),
+        ("Storm", "Rain depth<br/>and timing", False),
+        ("Flood", "Tc, runoff,<br/>hydrograph", False),
+        ("Report", "Tables, maps,<br/>document", False),
+    ]
+    row = []
+    for i, (name, desc, _) in enumerate(boxes):
+        row.append([P(name, "boxb"), P(desc, "box")])
+        if i < len(boxes) - 1:
+            row.append(P("<font size='14' color='#666666'>→</font>", "boxb"))
+    widths = [0.2 * inch if i % 2 else 0.92 * inch for i in range(len(row))]
+    t = Table([row], colWidths=widths, rowHeights=[0.8 * inch])
+    style = [
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 2),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+    ]
+    for j, (_, _, built) in enumerate(boxes):
+        i = 2 * j
+        style += [
+            ("BOX", (i, 0), (i, 0), 1.2 if built else 0.8, ACCENT if built else INK_2),
+            ("BACKGROUND", (i, 0), (i, 0), TINT if built else colors.HexColor("#fafafa")),
+        ]
+    t.setStyle(TableStyle(style))
+    return t
+
+
+def _footer(canvas, doc):
+    canvas.saveState()
+    canvas.setFont(REG, 8.5)
+    canvas.setFillColor(INK_2)
+    canvas.drawString(inch, 0.6 * inch, "Auto Watershed Hydrology Report · project guide")
+    canvas.drawRightString(letter[0] - inch, 0.6 * inch, f"Page {doc.page}")
+    if doc.page > 1:
+        canvas.setFillColor(ACCENT)
+        canvas.drawCentredString(letter[0] / 2, 0.6 * inch, "Contents")
+        box = (letter[0] / 2 - 30, 0.6 * inch - 6, letter[0] / 2 + 30, 0.6 * inch + 12)
+        canvas.linkAbsolute("Contents", "contents", box)
+    canvas.restoreState()
+
+
+# --- the build log -----------------------------------------------------------
+# The plan's 16 steps in 5 stages, each stage ending in a checkpoint, as on the
+# project whiteboard. Step: (number, title, status, what, details), where status
+# is "done", "progress" or "planned". When a step is worked on, add what was
+# decided, what was found and what is still to do.
+
+STAGES = [
+    {
+        "title": "Stage 1 · Theory, scope and repo (week 1)",
+        "steps": [
+            (
+                1,
+                "Refresh the method",
+                "progress",
+                "Go back over how the NRCS turns rain into a flood, and write down each equation, its source and its "
+                f"limits in {code('docs/method.md')}.",
+                [
+                    "<b>Drafted:</b> the notes cover runoff, curve numbers, rainfall, time of concentration, the unit "
+                    "hydrograph and what the results are checked against. Every equation in them was compared with TR-55 "
+                    "or the handbook chapter it comes from, except those of chapters 9 and 10.",
+                    "<b>Finding:</b> the handbook says to stop using the Type II storm with Atlas 14 rainfall, which the "
+                    "plan had called for. See step 10.",
+                    "<b>Finding:</b> TR-55 lets sheet flow run 300 ft; the 2010 handbook cut that to 100 ft. The plan "
+                    "already uses 100.",
+                    "<b>Finding:</b> TR-55 has a separate curve number table for semiarid land (2-2d). The usual "
+                    "grassland row is meant for humid regions.",
+                    "<b>Still to do:</b> read handbook chapters 9 and 10, and read the notes through until you could "
+                    "explain each equation without them.",
+                ],
+            ),
+            (
+                2,
+                "Fix scope and test basins",
+                "done",
+                "Decide what version 1 will and won't do, and pick two or three gauged Colorado basins to prove it on.",
+                [
+                    f"<b>Scope:</b> {code('docs/scope.md')} sets the limits and lists the 9 tables and 8 figures the report "
+                    "must contain.",
+                    "<b>How they were chosen:</b> 381 Colorado stream gauges have 0.5 to 20 square miles above them. The "
+                    "ones with long records were compared on length, regulation and land cover.",
+                    "<b>Chosen:</b> one plains, one forest and one suburban basin, so that a method that only suits one "
+                    "kind of land shows it. The table and figure below describe them.",
+                    f"<b>Saved:</b> {code('scripts/test_basins.py')} keeps each basin's StreamStats outline, yearly peaks, "
+                    f"rainfall and regression floods in {code('data/test_basins/')}. StreamStats' areas are within 3% of "
+                    "the USGS's published ones.",
+                    "<b>Problem:</b> the StreamStats service that measures a basin's characteristics was failing on December "
+                    "31, 2026. The equations' inputs come from the two USGS reports behind them instead. For Lena Gulch, "
+                    "which is in neither, rain and clay content were worked out from NOAA and USDA data. The same "
+                    "calculation gives 3.82 in and 26.0% for Big Arroyo, exactly as published, and 3.91 in and 22.2% for "
+                    "Rock Creek, against 3.91 and 22.8%.",
+                    "<b>Finding:</b> Big Arroyo's floods shrank. Its median yearly peak was 317 cfs through 1999 and 1.3 cfs "
+                    "since. This matters in step 13.",
+                ],
+            ),
+            (
+                3,
+                "Set up the repo",
+                "progress",
+                "Create the package, the environment, the study files and automatic testing.",
+                [
+                    f"<b>Done:</b> the {code('hydroreport')} package, exact versions in {code('requirements.txt')}, one YAML "
+                    f"file per study in {code('studies/')}, the tests, and this guide with its build script.",
+                    "<b>Study files:</b> each gives the outlet, the map projection and the storms. A misspelled option or "
+                    "swapped coordinates stop the program with a message instead of being ignored.",
+                    "<b>Decided: WhiteboxTools, not pysheds.</b> On Python 3.15 pysheds spent over a minute compiling just "
+                    "to load, and WhiteboxTools takes a third of a second. It also has a longest flow path tool. A test "
+                    "proves it on a small valley whose answer is known.",
+                    f"<b>Repository:</b> <link href='{REPO}' color='#257de0'>Piposaurio24/Auto-Watershed-Hydrology-Report"
+                    "</link>. GitHub Actions will run ruff and the tests on every push.",
+                    "<b>Still to do:</b> the first push, and a green run on GitHub.",
+                ],
+            ),
+        ],
+        "checkpoint": (
+            "Checkpoint 1",
+            [
+                "Method notes written",
+                "Test basins chosen, with their StreamStats areas and peaks saved",
+                "CI is green",
+            ],
+            "Where it stands: the first two are met. CI has not run yet; the tests pass on this computer.",
+        ),
+    },
+    {
+        "title": "Stage 2 · Terrain and delineation (weeks 1–2)",
+        "steps": [
+            (
+                4,
+                "Get and prepare the DEM",
+                "planned",
+                "Download the ground's elevation around the outlet and make it fit for tracing water.",
+                [
+                    "<b>Data:</b> USGS 3DEP at 1/3 arc-second, about 10 m. Only the needed window of each file is read, not "
+                    "the whole tile.",
+                    "<b>Watch for:</b> nobody knows how big the box must be before the basin is traced. If the basin "
+                    "touches the edge of the box, enlarge it and try again.",
+                    "<b>Watch for:</b> elevations come in metres. Projecting the map to feet doesn't convert them, and a "
+                    "mix makes every slope wrong by a factor of 3.28.",
+                    "<b>Breach before filling.</b> A road embankment looks like a dam to the program. Cutting through it, "
+                    "as its culvert does, disturbs the ground less than filling the valley behind it. Lena Gulch will "
+                    "test this.",
+                ],
+            ),
+            (
+                5,
+                "Delineate the watershed",
+                "planned",
+                "Trace every cell that drains to the outlet, and with it the streams and the longest flow path.",
+                [
+                    "<b>Method:</b> each cell drains to its steepest neighbor of eight (D8), and flow accumulates downhill.",
+                    "<b>Watch for:</b> the outlet must be moved onto the stream, but the largest flow within 100 m can "
+                    "belong to a bigger river next door. Warn when moving it changes the area a lot.",
+                    "<b>Seen already:</b> StreamStats needed Rock Creek's gauge moved 50 m to land on its stream.",
+                    "<b>Test:</b> areas within 5% of StreamStats, and the two outlines drawn over each other. Equal areas "
+                    "can hide a boundary that is wrong on both sides.",
+                ],
+            ),
+            (
+                6,
+                "Morphometrics",
+                "planned",
+                "Measure the basin's size, shape and steepness.",
+                [
+                    "<b>Measures:</b> area, perimeter, relief, compactness, longest flow path, its slope between 10% and "
+                    "85% of its length, average slope and hypsometric curve.",
+                    "<b>Watch for:</b> an outline made of square cells has a perimeter that is too long. Smooth it first, "
+                    "or compactness will be wrong.",
+                    "<b>Check:</b> the USGS publishes average slopes of 6.1% for Big Arroyo and 48% for Rock Creek.",
+                ],
+            ),
+        ],
+        "checkpoint": (
+            "Checkpoint 2",
+            [
+                "Areas within 5% of StreamStats for every test basin",
+                "Flow path and streams look right on a map",
+                "Morphometrics table exports",
+            ],
+            "Where it stands: not started.",
+        ),
+    },
+    {
+        "title": "Stage 3 · Curve number from land cover and soils (weeks 2–3)",
+        "steps": [
+            (
+                7,
+                "Land cover",
+                "planned",
+                "Find what covers the ground, and match each kind to a row of TR-55's tables.",
+                [
+                    "<b>Data:</b> NLCD 2021 land cover and impervious surface, 30 m cells. The download service was tried "
+                    "while choosing the basins, and it works.",
+                    "<b>Decided: fair condition for Big Arroyo.</b> The plan assumed good everywhere. On rangeland that means more than "
+                    "70% of the ground is covered, which is a lot to assume for the southeastern plains. On group B soil it "
+                    "is the difference between CN 62 and CN 71. The other two basins keep good.",
+                    "<b>Watch for:</b> TR-55's urban rows already include pavement. Using them together with the "
+                    "impervious layer counts it twice.",
+                ],
+            ),
+            (
+                8,
+                "Soils",
+                "planned",
+                "Find how fast the ground absorbs water: hydrologic groups A (fast) to D (slow).",
+                [
+                    "<b>Data:</b> SSURGO, through the USDA's Soil Data Access service. The same service already supplied the "
+                    "clay content in step 2.",
+                    "<b>Rule:</b> dual groups such as B/D count as D unless the land is drained.",
+                    "<b>Watch for:</b> rock, water and unsurveyed land have no group. Fill them from the nearest soil, and "
+                    "report how much of the basin was filled.",
+                ],
+            ),
+            (
+                9,
+                "Composite curve number",
+                "planned",
+                "Give each cell a curve number from its cover and soil, then average by area.",
+                [
+                    "<b>Watch for:</b> averaging curve numbers gives less runoff than averaging the runoff itself, above all "
+                    "where pavement sits beside open ground. Work out both for Lena Gulch and report the gap.",
+                    "<b>Watch for:</b> table 2-2d has no group A value except for desert shrub. Decide the rule and state it.",
+                    "<b>Options:</b> dry (AMC I) and wet (AMC III) starting conditions.",
+                ],
+            ),
+        ],
+        "checkpoint": (
+            "Checkpoint 3",
+            [
+                "CN map and table for every test basin",
+                "Composite CN within the range you'd expect for that land use",
+                "Every assumption logged",
+            ],
+            "Where it stands: not started.",
+        ),
+    },
+    {
+        "title": "Stage 4 · Rainfall, runoff and hydrographs (weeks 3–5)",
+        "steps": [
+            (
+                10,
+                "Design rainfall",
+                "planned",
+                "Look up how much rain falls in 24 hours, from the 2- to the 100-year storm, and spread it over the day.",
+                [
+                    f"<b>Ready:</b> {code('src/hydroreport/rain.py')} reads NOAA Atlas 14 at any point and can spread the rain "
+                    "both ways described here.",
+                    "<b>Decided: the site's own storm, not Type II.</b> The plan named Type II. The handbook "
+                    "(chapter 4, page 4-27) concludes that its use should “be discontinued in areas covered by NOAA "
+                    "Atlas 14 data”, and Colorado is covered. The figure below shows what is at stake.",
+                    "<b>Type II stays as an option,</b> since older studies and many reviewers still use it.",
+                    "<b>Watch for:</b> Atlas 14 gives rain at a point. Averaged over a basin the size of Big Arroyo it is "
+                    "less, so the report must say whether it was reduced.",
+                ],
+            ),
+            (
+                11,
+                "Time of concentration",
+                "planned",
+                "Work out how long water takes from the farthest point to the outlet.",
+                [
+                    "<b>Method:</b> split the longest flow path into sheet flow (at most 100 ft), shallow flow and channel, "
+                    "and add their travel times.",
+                    "<b>Watch for:</b> channel size and roughness don't come from a 10 m DEM. They have to be assumed, and "
+                    "most of the travel time is in the channel, so test how much they matter.",
+                    "<b>Finding:</b> Kirpich, the planned cross-check, was fitted to farm basins of 1.25 to 112 acres. The "
+                    "test basins have 4,000 to 10,000. Disagreement is expected and shouldn't be tuned away.",
+                ],
+            ),
+            (
+                12,
+                "Runoff and hydrographs",
+                "planned",
+                "Turn rain into runoff, and runoff into flow at the outlet over time.",
+                [
+                    f"<b>Ready:</b> the equations are written and tested in {code('src/hydroreport/hydro.py')}, because this "
+                    "guide's figures use them. They match TR-55's runoff table, and the flood holds exactly as much water "
+                    "as ran off.",
+                    "<b>Still to do:</b> feed them the real basins, and make the table of peaks and volumes.",
+                    "<b>Watch for:</b> the runoff equation takes the rain so far, not the rain in each step.",
+                ],
+            ),
+            (
+                13,
+                "Validate",
+                "planned",
+                "Check the arithmetic against HEC-HMS, and the method against the USGS and the gauges.",
+                [
+                    "<b>HEC-HMS:</b> the same inputs should give the same flood within about 2%. The program is free but "
+                    "has to be installed.",
+                    "<b>Regression and gauges:</b> the table below shows how far these two already disagree with each other. "
+                    "Decide before running what counts as a plausible range, so the result can't choose it.",
+                    "<b>Finding:</b> Rock Creek straddles two USGS regions. For the 100-year flood the mountain equation gives "
+                    "168 cfs and the foothills one 1,470. The gauge record says 1,430.",
+                    "<b>Watch for:</b> Big Arroyo has years with no flow at all, which a Bulletin 17C analysis has to treat "
+                    "separately, and a record whose two halves don't match.",
+                ],
+            ),
+        ],
+        "checkpoint": (
+            "Checkpoint 4",
+            [
+                "HEC-HMS match within about 2%",
+                "Peaks in a plausible range of StreamStats and the gauges",
+                "Validation table written",
+            ],
+            "Where it stands: not started. The reference values are saved.",
+        ),
+    },
+    {
+        "title": "Stage 5 · Report and publish (weeks 5–6)",
+        "steps": [
+            (
+                14,
+                "Report generator",
+                "planned",
+                "Put every table, map and assumption into a formatted document, with nothing pasted by hand.",
+                [
+                    "<b>Recommended: Word (python-docx).</b> It installs with the other packages, and an engineer can edit "
+                    "the result. Quarto is a separate program that every user would have to install.",
+                    f"<b>Contents:</b> the list in {code('docs/scope.md')}.",
+                    "<b>Watch for:</b> text that is written once and reads wrong for the next basin. Every sentence with a "
+                    "number or a judgment has to come from the results.",
+                ],
+            ),
+            (
+                15,
+                "Make it easy to run",
+                "planned",
+                f"One command, {code('hydroreport run --lat --lon')}, or a small web page.",
+                [
+                    "<b>Include:</b> an example report for each test basin, and a tagged version 1.0.",
+                    "<b>Watch for:</b> four public services have to answer. When one is down, say which, and keep what was "
+                    "already downloaded.",
+                ],
+            ),
+            (
+                16,
+                "Share it",
+                "planned",
+                "Finish the README, write the LinkedIn post and add the resume line.",
+                [
+                    "<b>README:</b> a picture of a report page, the validation table and a quick start.",
+                    "<b>Say clearly</b> that it is an academic tool, not for design.",
+                    "<b>Resume line:</b> quote “within 2% of HEC-HMS” only if step 13 shows it.",
+                ],
+            ),
+        ],
+        "checkpoint": (
+            "Checkpoint 5",
+            [
+                "A stranger can make a report from the README alone",
+                "Report reads like a consultant's study",
+                "v1.0 and post are live",
+            ],
+            "Where it stands: not started.",
+        ),
+    },
+]
+
+NEXT_ACTIONS = [
+    "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
+    "<b>Push to GitHub</b> and see the tests pass there. That closes Stage 1.",
+    "<b>Start step 4:</b> download the terrain for the three basins.",
+]
+
+
+def basin_table() -> list:
+    rows = [
+        ["", "Big Arroyo near Thatcher", "Rock Creek above Fort Carson", "Lena Gulch at Lakewood"],
+        ["Land", "Plains: grass and shrub", "Foothills: 93% evergreen forest", "Foothills and suburbs: 26% paved"],
+        ["Gauge", "07120620", "07105945", "06719560"],
+        ["Area: USGS, StreamStats", "15.4, 15.5 sq mi", "6.8, 6.8 sq mi", "9.1, 8.8 sq mi"],
+        ["Yearly peaks", "37 (1983–2019)", "43 (1979–2025)", "45 (1973–2025)"],
+        ["Median and largest peak", "54 and 1,780 cfs", "32 and 805 cfs", "227 and 868 cfs"],
+        ["24-hour rain: 2-, 100-year", "1.87, 4.56 in", "2.02, 5.46 in", "1.93, 4.71 in"],
+    ]
+    return [
+        KeepTogether([table(rows, [1.45 * inch, 1.65 * inch, 1.75 * inch, 1.65 * inch])]),
+        Spacer(1, 6),
+        KeepTogether(
+            [
+                Image(str(FIG_BASINS), width=6.2 * inch, height=6.2 * inch * _aspect(FIG_BASINS)),
+                P(
+                    "The basins from StreamStats, at one scale, with a dot at each outlet, and the largest flow of each "
+                    "year at the gauge. The flow scales differ. Land cover is from NLCD 2021.",
+                    "small",
+                ),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
+def storm_shape(peaks: tuple[float, float]) -> list:
+    return [
+        KeepTogether(
+            [
+                Image(str(FIG_STORMS), width=6.3 * inch, height=6.3 * inch * _aspect(FIG_STORMS)),
+                P(
+                    f"The same 4.56 inches of rain, Big Arroyo's 100-year storm, on the demonstration basin of the cover. "
+                    f"Type II puts 45% of it in the wettest hour; Atlas 14 says 61% for this place. The peak goes up by "
+                    f"{100 * (peaks[1] / peaks[0] - 1):.0f}%. At Rock Creek the two agree for the 100-year storm, and at Lena "
+                    "Gulch Type II is too sharp for the 2-year storm (45% against 39%), so the error goes both ways.",
+                    "small",
+                ),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
+def reference_table() -> list:
+    """100-year and 2-year peaks by the regression equations and from the gauges."""
+    regression = pd.read_csv(SAVED / "regression.csv", dtype={"gauge": str})
+    regression["part"] = regression.cfs * regression.region_pct / 100
+    blend = regression.groupby(["gauge", "years"]).part.sum()
+    gauge = pd.read_csv(SAVED / "gauge_frequency.csv", dtype={"gauge": str}).set_index(["gauge", "years"]).cfs
+    rows = [["Peak flow (cfs)", "2-year regression", "2-year gauge", "100-year regression", "100-year gauge"]]
+    names = {"07120620": "Big Arroyo", "07105945": "Rock Creek", "06719560": "Lena Gulch"}
+    for number, name in names.items():
+        cells = [name]
+        for years in (2, 100):
+            cells.append(f"{float(f'{blend[number, years]:.3g}'):,.0f}")
+            cells.append(f"{gauge[number, years]:,.0f}" if (number, years) in gauge.index else "Step 13")
+        rows.append(cells)
+    return [
+        KeepTogether(
+            [
+                table(rows, [1.3 * inch, 1.3 * inch, 1.2 * inch, 1.45 * inch, 1.25 * inch]),
+                Spacer(1, 4),
+                P(
+                    "Regression: the USGS equations StreamStats uses, weighted by region. Their standard error for the "
+                    "100-year flood is 88% in the foothills region and 36% in the mountains, and they describe natural "
+                    "land, so they are only a rough guide for Lena Gulch. Gauge: USGS analysis published in SIR 2016-5099, "
+                    "which left Lena Gulch out.",
+                    "small",
+                ),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
+# --- the guide ---------------------------------------------------------------
+
+
+def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> list:
+    all_steps = [st for stage in STAGES for st in stage["steps"]]
+    done = sum(1 for st in all_steps if st[2] == "done")
+    in_progress = sum(1 for st in all_steps if st[2] == "progress")
+    today = date.today()
+    s: list = []
+
+    # Cover
+    s += [
+        Spacer(1, 0.4 * inch),
+        P("Auto Watershed Hydrology Report", "title"),
+        P("A guide to what the project does, why, and how it is built", "subtitle"),
+        P(
+            f"Status: in progress · {done} of {len(all_steps)} steps done, {in_progress} in progress · "
+            f"{today:%B} {today.day}, {today.year}",
+            "subtitle",
+        ),
+        P(f"Code: <link href='{REPO}' color='#257de0'>{REPO.removeprefix('https://')}</link>", "subtitle"),
+        P(
+            f"Plan: <link href='{BOARD}' color='#257de0'>N1 Automated watershed hydrology report steps</link> (whiteboard)",
+            "subtitle",
+        ),
+        Spacer(1, 0.25 * inch),
+        Image(str(FIG_COVER), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_COVER)),
+        P(
+            f"What the program will work out for any basin, shown on a made-up one: {DEMO_AREA:g} square miles, curve number "
+            f"{DEMO_CN}, time of concentration {DEMO_TC:g} hours. The rainfall is real, from NOAA Atlas 14 at Big Arroyo in "
+            f"southeastern Colorado. The 100-year peak is {cover_peaks[100] / cover_peaks[2]:.0f} times the 2-year one, from "
+            "only 2.4 times the rain. This is a demonstration, not a result.",
+            "small",
+        ),
+        PageBreak(),
+    ]
+
+    s += contents()
+
+    # Where it stands
+    s += [
+        P("Where the project stands", "h1"),
+        callout(
+            "<b>Started on December 31, 2026.</b> Stage 1 is nearly complete. The scope is set, and three test basins are "
+            "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The package and "
+            "its tests work on this computer. Nothing has been delineated yet, so there are no results."
+        ),
+        Spacer(1, 6),
+        P("What to do next", "h2"),
+        bullets(NEXT_ACTIONS),
+        P("Decisions made", "h2"),
+        bullets(
+            [
+                "<b>The three test basins are agreed:</b> Big Arroyo, Rock Creek and Lena Gulch (step 2).",
+                "<b>Storms are built from each site's Atlas 14 rainfall,</b> not the Type II pattern the plan named, which the "
+                "NRCS handbook says to stop using here. Type II stays as an option (step 10).",
+                "<b>Rangeland at Big Arroyo counts as fair condition,</b> not good (step 7). The other basins keep good.",
+                "<b>WhiteboxTools does the terrain work,</b> not pysheds, which takes over a minute to load on this "
+                "computer's Python.",
+                "<b>Reference data is kept in Git.</b> The USGS and NOAA revise their figures and their services fail at times, "
+                "so the values this project is judged against are saved with it.",
+                "<b>The gauges' flood estimates come from a USGS report</b> (SIR 2016-5099) for Big Arroyo and Rock Creek. "
+                "Step 13 repeats them with the years recorded since.",
+            ]
+        ),
+        PageBreak(),
+    ]
+
+    # 1. Objective
+    s += [
+        P("1. What this project is for", "h1"),
+        P(
+            "Before anyone builds a bridge, a culvert or a pond, someone has to answer one question: <b>how much water could "
+            "come down this stream?</b> The answer is a hydrology study. An engineer outlines the land that drains to the "
+            "site, describes its ground, looks up the design rainfall and works out the flood."
+        ),
+        P(
+            "Most of that work is the same every time: download maps, clip them, look up tables, copy numbers into a "
+            "report. This project does it from a single point on a map:"
+        ),
+        bullets(
+            [
+                "It downloads the terrain and <b>outlines the watershed</b> above the point.",
+                "It measures the basin's shape, slope and longest flow path.",
+                "It works out a <b>curve number</b> from land cover and soils.",
+                "It looks up the design rainfall and computes the <b>flood hydrograph</b> for each storm, 2- to 100-year.",
+                "It writes all of it up as a <b>formatted report</b>, with maps, tables and assumptions.",
+            ]
+        ),
+        P("Who it is for", "h2"),
+        P(
+            "It is a portfolio project aimed at water resources roles. Downloading data and running equations is the easy "
+            "part. What it should show is judgment: knowing where each method stops working, checking the answer against "
+            "independent ones, and saying plainly how far to trust it."
+        ),
+        P("What finished looks like", "h2"),
+        callout(
+            "One command turns an outlet point into a report. It is validated on the three test basins. Version 1.0, the README "
+            "and the post are public. The plan allows about 4–6 weeks at 15 hours a week, in five stages, each ending in a "
+            "checkpoint that must be true before moving on."
+        ),
+        PageBreak(),
+    ]
+
+    # 2. Key terms
+    terms = [
+        ["Term", "Meaning"],
+        ["Watershed, basin, catchment", "All the land that drains to one point. The three words mean the same here."],
+        ["Outlet, pour point", "The point on the stream where the flood is wanted."],
+        ["DEM", "Digital elevation model: a grid of ground heights. This project's cells are about 10 m wide."],
+        ["3DEP", "The USGS program that maps the country's elevation and publishes the DEM."],
+        [
+            "Breach, fill",
+            "Two ways to remove false pits from a DEM so water can flow out: cut a channel through the barrier, or raise the "
+            "pit to its rim.",
+        ],
+        ["D8", "The rule that each cell drains to the steepest of its eight neighbors."],
+        [
+            "Flow accumulation",
+            "How many cells drain through each cell. Streams are where it is large.",
+        ],
+        ["Snapping", "Moving the outlet onto the nearest stream cell, since a map click rarely lands on it."],
+        ["Longest flow path", "The route of the drop of water that travels farthest to reach the outlet."],
+        [
+            "10–85% slope",
+            "The stream's slope between 10% and 85% of the flow path's length, leaving out the flat end and the steep start.",
+        ],
+        ["Hypsometric curve", "How much of the basin lies above each elevation."],
+        ["Compactness", "The basin's perimeter against that of a circle of the same area. Rounder basins peak faster."],
+        ["NLCD", "National Land Cover Database: what covers each 30 m of the country."],
+        ["SSURGO, STATSGO", "The USDA's detailed soil survey, and its simplified version."],
+        [
+            "Hydrologic soil group",
+            "A to D, by how fast wet soil absorbs water: A is sand, D is clay or shallow rock.",
+        ],
+        [
+            "Curve number (CN)",
+            "One number from 0 to 100 for how much rain runs off. Pavement is 98. It depends on cover and soil group.",
+        ],
+        [
+            "Hydrologic condition",
+            "Poor, fair or good: how well plants cover the ground. Better cover means a lower CN.",
+        ],
+        ["Initial abstraction (Ia)", "Rain lost before any runs off: wetting leaves, filling puddles, soaking in."],
+        ["Antecedent moisture (AMC)", "How wet the ground already is: I dry, II average, III wet."],
+        [
+            "Return period",
+            "The 100-year flood has a 1% chance of being equalled or exceeded in any year; the 2-year flood, 50%.",
+        ],
+        ["NOAA Atlas 14", "The national tables of how much rain falls for each duration and return period."],
+        ["Type II storm", "A standard pattern, from the 1970s, for how a day's rain is spread over the day."],
+        [
+            "Time of concentration (Tc)",
+            "How long water takes from the farthest point to the outlet. Shorter means a higher peak.",
+        ],
+        ["Lag", "The delay between the middle of the rain burst and the peak flow, taken as 0.6 Tc."],
+        [
+            "Hydrograph",
+            "Flow against time at one point. Its highest value is the peak and the area under it is the volume.",
+        ],
+        [
+            "Unit hydrograph",
+            "The hydrograph one inch of runoff makes. Any storm is a sum of scaled, delayed copies of it.",
+        ],
+        ["Peak rate factor", "The 484 in the unit hydrograph's peak. Higher in steep land, lower in flat land."],
+        ["cfs", "Cubic feet per second, the unit of flow used here."],
+        ["StreamStats", "A USGS website that outlines basins and estimates their floods from regional equations."],
+        [
+            "Regression equation",
+            "A formula fitted to many gauged streams, which estimates floods where there is no gauge.",
+        ],
+        ["Bulletin 17C", "The federal method for estimating rare floods from a gauge's yearly peaks."],
+        ["HEC-HMS", "The Army Corps of Engineers' hydrology program, used here as an independent check."],
+        ["CI (GitHub Actions)", "Continuous integration: GitHub runs the tests every time code is pushed."],
+    ]
+    s += [P("2. Terms used in this guide", "h1"), table(terms, [1.75 * inch, 4.75 * inch]), Spacer(1, 12)]
+
+    # 3. How it works
+    s += [
+        PageBreak(),
+        P("3. How the project works", "h1"),
+        P("The project is a pipeline: each part feeds the next. Boxes turn blue once they work on the test basins."),
+        Spacer(1, 4),
+        pipeline_diagram(),
+        Spacer(1, 10),
+        table(
+            [
+                ["Part", "What happens", "Data", "Code", "Steps"],
+                [
+                    "Terrain",
+                    "Download the DEM around the outlet, project it, remove false pits.",
+                    "USGS 3DEP",
+                    "dem.py",
+                    "4",
+                ],
+                [
+                    "Watershed",
+                    "Snap the outlet, trace the basin, streams and longest flow path, and measure them.",
+                    "—",
+                    "delineate.py<br/>morph.py",
+                    "5–6",
+                ],
+                [
+                    "Ground",
+                    "Combine land cover and soils into a curve number for each cell, and average them.",
+                    "NLCD 2021<br/>SSURGO",
+                    "cn.py",
+                    "7–9",
+                ],
+                ["Storm", "Look up 24-hour depths and spread them over the day.", "NOAA Atlas 14", "rain.py *", "10"],
+                [
+                    "Flood",
+                    "Travel time, runoff and the hydrograph for each storm.",
+                    "—",
+                    "tc.py<br/>hydro.py *",
+                    "11–12",
+                ],
+                ["Checks", "Compare with StreamStats, the gauges and HEC-HMS.", "USGS", "usgs.py *", "13"],
+                ["Report", "Write the document, with every table and figure.", "—", "report.py", "14"],
+            ],
+            [0.85 * inch, 2.75 * inch, 1.1 * inch, 1.15 * inch, 0.65 * inch],
+        ),
+        P("* Started. The other files are planned names, in src/hydroreport/.", "small"),
+        Spacer(1, 6),
+        KeepTogether(
+            [
+                P("From rain to runoff", "h2"),
+                P(
+                    "Some rain never reaches the stream. The curve number says how much does. With S the most the ground can "
+                    "hold back and P the rain, both in inches, the runoff Q is:"
+                ),
+                P("S = 1000 / CN − 10", "eq"),
+                P("Q = (P − 0.2 S)² / (P + 0.8 S),  once P is above 0.2 S; before that, none", "eq"),
+                Image(str(FIG_CN), width=6.3 * inch, height=6.3 * inch * _aspect(FIG_CN)),
+                P(
+                    "Runoff from one storm for five curve numbers. A small change in CN matters most in small storms: from 3 "
+                    f"inches of rain, CN 62 gives {float(hydro.runoff(3, 62)):.2f} in of runoff and CN 74 gives "
+                    f"{float(hydro.runoff(3, 74)):.2f}.",
+                    "small",
+                ),
+            ]
+        ),
+        KeepTogether(
+            [
+                P("From runoff to a flood", "h2"),
+                P(
+                    "Runoff from near the outlet arrives first and from the far end last. The <b>time of concentration</b> "
+                    "measures that spread. It is the travel time along the longest flow path, in three parts: a thin sheet "
+                    "over the ground (100 ft at most), then shallow rills, then the channel."
+                ),
+                P(
+                    "The <b>unit hydrograph</b> is the flood that one inch of runoff makes. Its shape is standard, and the "
+                    "basin sets its scale:"
+                ),
+                P("T<sub>p</sub> = D / 2 + 0.6 T<sub>c</sub>", "eq"),
+                P("q<sub>p</sub> = 484 A / T<sub>p</sub>", "eq"),
+                P(
+                    "T<sub>p</sub> is the time to peak (hours), D the time step, about 0.133 T<sub>c</sub>, A the area (square "
+                    "miles) and q<sub>p</sub> the peak (cfs per inch). Each step's runoff makes its own small flood, a step "
+                    "later than the last. Added together they are the storm's hydrograph, as on the cover."
+                ),
+            ]
+        ),
+        KeepTogether(
+            [
+                P("How the answer is checked", "h2"),
+                P("Three independent checks, because each one can miss what another catches:"),
+                table(
+                    [
+                        ["Check", "What it tests", "Target"],
+                        ["StreamStats' outline", "Whether the right land was traced", "Area within 5%"],
+                        ["HEC-HMS, same inputs", "Whether the equations are coded correctly", "Peak within about 2%"],
+                        [
+                            "USGS regression and gauge records",
+                            "Whether the method suits the basin",
+                            "A plausible range, set before running",
+                        ],
+                    ],
+                    [2.3 * inch, 2.5 * inch, 1.7 * inch],
+                ),
+                Spacer(1, 6),
+                P(
+                    "Matching HEC-HMS shows the arithmetic is right. It doesn't show the flood is, because both programs would "
+                    "share the same wrong curve number. Only the gauges can speak to that."
+                ),
+            ]
+        ),
+        Spacer(1, 14),
+    ]
+
+    # 4. Steps
+    s += [
+        P("4. The plan, step by step", "h1"),
+        P(
+            f"The project follows a {len(all_steps)}-step plan in five stages, worked in order. Each stage ends "
+            "with a gray checkpoint: a list of things that must be true before the next stage starts. Planned steps "
+            "say what they will involve and what to watch for. As each step is worked on, this guide will record "
+            "the decisions made and what turned up."
+        ),
+    ]
+    extras = {2: basin_table, 10: lambda: storm_shape(storm_peaks), 13: reference_table}
+    for stage in STAGES:
+        for i, (number, title, status, what, details) in enumerate(stage["steps"]):
+            block = step(number, title, status, what, details)
+            if i == 0:  # keep the stage heading on the same page as its first step
+                block[0] = KeepTogether([P(stage["title"], "stage"), *block[0]._content])  # nested ones break early
+            s += block
+            if number in extras:
+                s += extras[number]()
+        s += checkpoint(*stage["checkpoint"])
+
+    # 5. Running it
+    s += [
+        KeepTogether(
+            [
+                P("5. Running it yourself", "h1"),
+                P(
+                    "So far the tests, the reference data and this guide can be run. Python 3.13 or newer; 3.15 was tested."
+                ),
+                listing(
+                    """
+py -m venv .venv                  # macOS/Linux: python3 -m venv .venv
+.venv\\Scripts\\activate            # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+pip install --no-deps -e .        # the hydroreport package itself
+pytest                            # run the tests
+python scripts/test_basins.py     # fetch the reference data, under a minute
+python docs/build_guide.py        # rebuild this guide
+"""
+                ),
+                P("The rainfall and flood equations already work from Python. This is the cover's 100-year storm:"),
+                listing(
+                    """
+import numpy as np
+from hydroreport import hydro, rain
+
+table = rain.atlas14(37.5214, -104.0592)            # NOAA depths, inches
+depths = table[:, rain.RETURN_PERIODS.index(100)]   # 5 minutes to 24 hours
+step = hydro.storm_step(tc=1.5)                     # hours
+t = np.arange(0, 24 + step / 2, step)
+fallen = depths[-1] * rain.nested(t, depths)
+flow = hydro.hydrograph(fallen, area=5, cn=74, tc=1.5, step=step)
+print(round(flow.max()), "cfs")
+"""
+                ),
+            ]
+        ),
+        KeepTogether(
+            [
+                P("Project layout", "h2"),
+                table(
+                    [
+                        ["Path", "Contents", "Status"],
+                        ["docs/", "This guide, build_guide.py, method.md, scope.md and the figures", "Started"],
+                        ["src/hydroreport/", "The program: settings, rainfall, hydrographs, USGS data", "Started"],
+                        ["studies/", "One YAML file per study: outlet, projection, storms, options", "Started"],
+                        ["scripts/test_basins.py", "Downloads the reference data and draws the basins", "Done"],
+                        ["data/test_basins/", "Outlines, yearly peaks, rainfall, regression and gauge floods", "Done"],
+                        ["data/cache/", "Downloads, kept out of Git", "Planned"],
+                        ["tests/", "Automated tests (pytest)", "Started"],
+                        ["requirements.txt", "The Python packages, at exact versions", "Done"],
+                        ["examples/", "A finished report for each test basin", "Planned"],
+                    ],
+                    [1.7 * inch, 3.9 * inch, 0.9 * inch],
+                ),
+            ]
+        ),
+        Spacer(1, 18),
+    ]
+
+    # 6. Limits
+    s += [
+        KeepTogether(
+            [
+                P("6. Known limitations", "h1"),
+                P("These come with the plan. The README and every report should repeat them."),
+                bullets(
+                    [
+                        "<b>Not for design.</b> It is an academic tool. Real designs need a site visit, a review and a "
+                        "licensed engineer.",
+                        "<b>Small basins only.</b> Up to 20 square miles, treated as one unit, with no reservoirs or channel "
+                        "routing.",
+                        "<b>Rain only.</b> No snowmelt, and no allowance for burned land.",
+                        "<b>The curve number is a rough tool.</b> It was made for small farm basins and is least reliable in "
+                        "small storms, where most of the rain soaks in.",
+                        "<b>Towns bend the rules.</b> Storm drains move water across the boundaries that terrain shows, and "
+                        "ponds hold it back. Neither is in the data.",
+                        "<b>Channels are assumed.</b> Their size and roughness can't be read from a 10 m DEM, and the time of "
+                        "concentration depends on them.",
+                        "<b>The checks are loose too.</b> The USGS equations' own standard error is 36% to 88% for the 100-year "
+                        "flood, and 40 years of record says little about a 100-year one.",
+                    ]
+                ),
+            ]
+        ),
+        Spacer(1, 6),
+        KeepTogether(
+            [
+                P("7. References", "h1"),
+                bullets(
+                    [
+                        "NRCS (1986). <i>Urban Hydrology for Small Watersheds</i>, Technical Release 55, 2nd ed. "
+                        "<link href='https://www.nrc.gov/docs/ML1421/ML14219A437.pdf' color='#257de0'>PDF</link>.",
+                        "NRCS. <i>National Engineering Handbook</i>, Part 630, Hydrology. Chapter 4, Storm Rainfall Depth and "
+                        "Distribution (2019), "
+                        "<link href='https://directives.nrcs.usda.gov/sites/default/files2/1712930592/29495.pdf' "
+                        "color='#257de0'>PDF</link>; chapter 15, Time of Concentration (2010), "
+                        "<link href='https://damtoolbox.org/images/2/20/NEH15.pdf' color='#257de0'>PDF</link>; chapter 16, "
+                        "Hydrographs (2007), "
+                        "<link href='https://directives.nrcs.usda.gov/sites/default/files2/1720461096/Chapter%2016%20-%20Hydrographs.pdf' "
+                        "color='#257de0'>PDF</link>. Chapters 9 and 10 are still to be read.",
+                        "NOAA (2013). <i>Atlas 14: Precipitation-Frequency Atlas of the United States</i>, Volume 8, Version 2. "
+                        "<link href='https://hdsc.nws.noaa.gov/pfds/' color='#257de0'>Data server</link>.",
+                        "USGS (2016). <i>Paleoflood Investigations to Improve Peak-Streamflow Regional-Regression Equations for "
+                        "Natural Streamflow in Eastern Colorado, 2015</i>, SIR 2016-5099. "
+                        "<link href='https://pubs.usgs.gov/sir/2016/5099/sir20165099.pdf' color='#257de0'>PDF</link>. Source of "
+                        "the foothills equations and the gauges' flood estimates.",
+                        "USGS (2009). <i>Regional Regression Equations for Estimation of Natural Streamflow Statistics in "
+                        "Colorado</i>, SIR 2009-5136. "
+                        "<link href='https://pubs.usgs.gov/sir/2009/5136/pdf/SIR09-5136.pdf' color='#257de0'>PDF</link>.",
+                        "USGS. <i>StreamStats</i>. <link href='https://streamstats.usgs.gov/' color='#257de0'>Website</link>; "
+                        "outlines retrieved December 31, 2026.",
+                        "USGS. National Water Information System, peak streamflow for Colorado; retrieved December 31, 2026.",
+                    ]
+                ),
+            ]
+        ),
+    ]
+    return s
+
+
+def main() -> None:
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    cover_peaks = draw_cover_figure()
+    draw_curve_number_figure()
+    storm_peaks = draw_storm_figure()
+    print("Demo peaks (cfs):", {t: round(q) for t, q in cover_peaks.items()}, "storm shapes:", *map(round, storm_peaks))
+    doc = SimpleDocTemplate(
+        str(OUT),
+        pagesize=letter,
+        leftMargin=inch,
+        rightMargin=inch,
+        topMargin=0.9 * inch,
+        bottomMargin=0.9 * inch,
+        title="Auto Watershed Hydrology Report: project guide",
+        author="Auto Watershed Hydrology Report project",
+        subject="How the project works and how it is built",
+    )
+    doc.multiBuild(story(cover_peaks, storm_peaks), onFirstPage=_footer, onLaterPages=_footer)
+    print(f"Wrote {OUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

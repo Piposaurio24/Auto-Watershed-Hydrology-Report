@@ -1,0 +1,10 @@
+# Shortgrass rangeland on the southeastern plains: 15.4 sq mi.
+name: Big Arroyo near Thatcher
+gauge: "07120620"
+outlet:  # on StreamStats' stream cell, at the gauge
+  lat: 37.554929
+  lon: -104.021102
+crs: 2233  # Colorado State Plane, US survey feet
+storms: [2, 5, 10, 25, 50, 100]
+options:  # the other defaults are in src/hydroreport/config.py
+  hydrologic_condition: fair  # good would mean over 70% ground cover, too much to assume on these plains

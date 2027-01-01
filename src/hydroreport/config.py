@@ -1,0 +1,70 @@
+"""Read a study's settings from its YAML file in studies/."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, fields
+from pathlib import Path
+
+import yaml
+
+CHOICES = {
+    "hydrologic_condition": ("poor", "fair", "good"),
+    "amc": ("I", "II", "III"),
+    "rainfall_distribution": ("type_ii", "atlas14"),
+}
+
+
+@dataclass(frozen=True)
+class Options:
+    """Every setting has a default; a study file overrides only what differs."""
+
+    snap_distance_m: float = 100.0
+    stream_threshold_sqmi: float = 0.1
+    hydrologic_condition: str = "good"
+    amc: str = "II"
+    ia_ratio: float = 0.2
+    rainfall_distribution: str = "atlas14"
+    peak_rate_factor: float = 484.0
+
+    def __post_init__(self) -> None:
+        for name, allowed in CHOICES.items():
+            if getattr(self, name) not in allowed:
+                raise ValueError(f"{name} must be one of {', '.join(allowed)}, not {getattr(self, name)!r}")
+        for name in ("snap_distance_m", "stream_threshold_sqmi", "ia_ratio", "peak_rate_factor"):
+            if not getattr(self, name) > 0:
+                raise ValueError(f"{name} must be above zero")
+
+
+@dataclass(frozen=True)
+class Study:
+    name: str
+    slug: str
+    lat: float
+    lon: float
+    crs: int  # EPSG code of a projected system in US survey feet
+    storms: tuple[int, ...]  # return periods, years
+    gauge: str | None = None  # USGS station number, for the test basins
+    options: Options = field(default_factory=Options)
+
+
+def load_study(path: str | Path) -> Study:
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    options = raw.get("options") or {}
+    unknown = set(options) - {f.name for f in fields(Options)}
+    if unknown:
+        raise ValueError(f"unknown options in {Path(path).name}: {', '.join(sorted(unknown))}")
+    lat, lon = float(raw["outlet"]["lat"]), float(raw["outlet"]["lon"])
+    if not (24 <= lat <= 50 and -125 <= lon <= -66):
+        raise ValueError(
+            f"the outlet ({lat}, {lon}) is outside the contiguous United States; check its signs and order"
+        )
+    return Study(
+        name=raw["name"],
+        slug=Path(path).stem,
+        lat=lat,
+        lon=lon,
+        crs=int(raw["crs"]),
+        storms=tuple(int(t) for t in raw["storms"]),
+        gauge=raw.get("gauge"),
+        options=Options(**options),
+    )

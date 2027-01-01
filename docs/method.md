@@ -1,0 +1,84 @@
+# Method notes
+
+What each calculation does, where it comes from, and what to watch for. Units are inches, feet, hours, square miles and cfs.
+
+Sources, by short name:
+
+- **TR-55**: NRCS, *Urban Hydrology for Small Watersheds*, 2nd ed., June 1986
+- **NEH 4, 9, 10, 15, 16**: NRCS, *National Engineering Handbook*, Part 630, by chapter. Read for these notes: chapter 4 (August 2019), 15 (May 2010) and 16 (March 2007). Chapters 9 and 10 are still to be read.
+
+## 1. Runoff from rainfall (NEH 10, TR-55 chapter 2)
+
+    S  = 1000 / CN - 10
+    Ia = 0.2 S
+    Q  = (P - Ia)^2 / (P - Ia + S)     when P > Ia, otherwise 0
+
+P is the rain so far, Q the runoff so far, S the most the ground can hold back and Ia what is lost before runoff starts. For a hydrograph, apply it to the *cumulative* rain at each time step and take differences. Applying it to each step's rain alone gives far too little runoff.
+
+- The curve numbers in TR-55 assume Ia = 0.2 S and average moisture (AMC II). Changing the ratio means changing the curve numbers too.
+- The method is weakest when runoff is under about half an inch, which is the usual case here in the 2- to 10-year storms.
+
+## 2. Curve number (TR-55 table 2-2, NEH 9)
+
+One value per combination of land cover and hydrologic soil group, weighted by area.
+
+- **Semiarid land has its own table.** Table 2-2d covers herbaceous range, oak-aspen, pinyon-juniper, sagebrush and desert shrub. Table 2-2c's "pasture, grassland or range" is for humid regions. Table 2-2d has no group A values except for desert shrub, so a rule is needed for group A.
+- **"Good" condition is a strong assumption on the plains.** In table 2-2d it means more than 70% ground cover. For herbaceous range on group B soil, good is CN 62 and fair (30 to 70% cover) is CN 71. **Decided:** fair for Big Arroyo, good elsewhere.
+- **Don't count pavement twice.** TR-55's urban districts already include their pavement. Use either those, or the impervious layer with CN 98 plus open space for the rest.
+- Dual soil groups (A/D, B/D, C/D) count as D unless the land is drained.
+
+## 3. Design rainfall (NEH 4, NOAA Atlas 14 volume 8)
+
+24-hour depths at the basin's centroid, 2- to 100-year.
+
+**Decided: the storm is built from the site's own Atlas 14 depths.** The plan called for the Type II distribution. NEH 4 (page 4-27) says that using it with Atlas 14 depths "could introduce errors", and concludes that its use "be discontinued in areas covered by NOAA Atlas 14 data". Colorado is covered. The share of the 24-hour depth that falls in the wettest hour shows why:
+
+| Basin | 2-year | 10-year | 100-year | Type II |
+|---|---|---|---|---|
+| Big Arroyo | 0.54 | 0.59 | 0.61 | 0.45 |
+| Rock Creek | 0.47 | 0.48 | 0.45 | 0.45 |
+| Lena Gulch | 0.39 | 0.44 | 0.47 | 0.45 |
+
+Both are written in `src/hydroreport/rain.py`: `type_ii`, and `nested`, which builds the storm from the site's own Atlas 14 depths. The study option `rainfall_distribution` picks one: `atlas14`, the default, or `type_ii`, for comparison with older studies.
+
+**Areal reduction.** Atlas 14 gives depths at a point, and a storm's average over a large basin is lower. The report should say whether a reduction was applied, above all for Big Arroyo (15.5 sq mi).
+
+## 4. Time of concentration (NEH 15)
+
+Tc is the sum of the travel times along the longest flow path.
+
+    Sheet flow            Tt = 0.007 (n L)^0.8 / (P2^0.5 s^0.4)
+    Shallow concentrated  V = 16.135 s^0.5 (grassed waterway), 20.328 s^0.5 (paved)
+    Channel               V = 1.49 r^(2/3) s^0.5 / n, flowing bank-full
+    Lag                   L = 0.6 Tc
+
+- **Sheet flow stops at 100 ft.** TR-55 (1986) allowed 300 ft; NEH 15 (2010) lowered it. It also gives the McCuen-Spiess limit, 100 s^0.5 / n, which is often shorter: 77 ft for range (n = 0.13) at a 1% slope.
+- NEH 15 figure 15-4 has seven shallow-flow equations. Short-grass pasture (6.962 s^0.5) suits the plains better than the two in TR-55.
+- **Kirpich is a weak check here.** It was fitted to seven Tennessee farm basins of 1.25 to 112 acres. The test basins have 4,000 to 10,000. Expect it to disagree, and don't tune to it.
+
+## 5. Hydrograph (NEH 16)
+
+    D  = 0.133 Tc            (time step, at most 0.17 Tc)
+    Tp = D / 2 + 0.6 Tc
+    qp = 484 A / Tp          (cfs per inch of runoff)
+
+The unit hydrograph follows table 16-1, scaled so it holds exactly one inch. Multiply it by each step's runoff and add the results, each one step later than the last.
+
+- 484 is an average. NEH 16 reports values from below 100 to more than 600, higher in steep land.
+- NEH 16 suggests no subarea above 20 sq mi, which is also this version's limit.
+
+## 6. What the results are checked against
+
+**HEC-HMS** with the same inputs tests the arithmetic, not the method. A match within 2% says the code is right, not that the flow is.
+
+**USGS regression equations** (used by StreamStats) and **gauge frequency** (Bulletin 17C) test the method. Both are loose:
+
+| 100-year peak (cfs) | Regression | Gauge record |
+|---|---|---|
+| Big Arroyo | 4,960 | 2,560 |
+| Rock Creek | 494 | 1,430 |
+| Lena Gulch | 1,970 | not yet computed |
+
+Rock Creek lies 75% in the mountain region and 25% in the foothills. The mountain equation gives 168 cfs, the foothills one 1,470, and StreamStats weights them by area. The gauge agrees with the foothills equation, so the report should show both and not only the blend.
+
+The regression's own standard error is 88% in the foothills region and 36% in the mountains. It describes natural basins, so it is only a rough guide for Lena Gulch, which is about a quarter paved. The gauge figures are the USGS's, from SIR 2016-5099, appendix 3.

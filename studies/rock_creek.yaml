@@ -1,0 +1,9 @@
+# Forested foothills south of Colorado Springs: 6.8 sq mi.
+name: Rock Creek above Fort Carson
+gauge: "07105945"
+outlet:  # on StreamStats' stream cell, at the gauge
+  lat: 38.707042
+  lon: -104.846639
+crs: 2232  # Colorado State Plane, US survey feet
+storms: [2, 5, 10, 25, 50, 100]
+options: {}  # the defaults are in src/hydroreport/config.py
