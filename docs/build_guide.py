@@ -2,7 +2,7 @@
 
     python docs/build_guide.py
 
-Needs the packages in requirements.txt and the files saved by scripts/test_basins.py and scripts/terrain.py. Draws its figures into docs/figures/
+Needs the packages in requirements.txt and the files saved by the three scripts in scripts/. Draws its figures into docs/figures/
 first. Rerun it after each step: update the STAGES list (step status, details, checkpoint notes), NEXT_ACTIONS and
 anything in the sections that changed.
 """
@@ -50,6 +50,7 @@ FIG_CN = FIG_DIR / "guide_curve_numbers.png"
 FIG_STORMS = FIG_DIR / "guide_storm_shape.png"
 FIG_BASINS = FIG_DIR / "test_basins.png"  # drawn by scripts/test_basins.py
 FIG_TERRAIN = FIG_DIR / "terrain.png"  # drawn by scripts/terrain.py
+FIG_WATERSHEDS = FIG_DIR / "watersheds.png"  # drawn by scripts/watersheds.py
 SAVED = ROOT / "data" / "test_basins"
 REPO = "https://github.com/Piposaurio24/Auto-Watershed-Hydrology-Report"
 BOARD = "https://claude.ai/artifact/C7EDRaw2Ki4ikWWhmCinED"
@@ -535,17 +536,29 @@ STAGES = [
             (
                 5,
                 "Delineate the watershed",
-                "planned",
+                "done",
                 "Trace every cell that drains to the outlet, and with it the streams and the longest flow path.",
                 [
-                    "<b>Method:</b> each cell drains to its steepest neighbor of eight (D8), and flow accumulates downhill.",
-                    "<b>Watch for:</b> the outlet must be moved onto the stream, but the largest flow within 100 m can "
-                    "belong to a bigger river next door. Warn when moving it changes the area a lot.",
-                    "<b>Seen already:</b> StreamStats needed Rock Creek's gauge moved 50 m to land on its stream.",
-                    "<b>To decide: the Lena Gulch quarry.</b> Recommended: trace the basin with and without the 227 acres that "
-                    "drain into the pit, report both areas, and leave them out of the flood if the pit has no outlet.",
-                    "<b>Test:</b> areas within 5% of StreamStats, and the two outlines drawn over each other. Equal areas "
-                    "can hide a boundary that is wrong on both sides.",
+                    f"<b>Done:</b> {code('src/hydroreport/delineate.py')} moves the outlet onto its stream, then follows the "
+                    "water uphill. Each cell drains to its steepest neighbor of eight (D8). The table and map below "
+                    "show the result.",
+                    "<b>Checked:</b> on made-up ground the basin is right to the cell. On the real ones, a second version of the "
+                    "flow directions agreed on every cell, and the flow path lengths of Rock Creek and Lena Gulch match "
+                    "WhiteboxTools' own.",
+                    "<b>Two basins agree with StreamStats:</b> Rock Creek within 0.2% and Big Arroyo within 2%.",
+                    "<b>Lena Gulch misses the 5% target.</b> It comes out 6.3% smaller than StreamStats, and 9% smaller than the "
+                    "USGS's published 9.06 square miles. Most of the missing land is in the suburbs and along the "
+                    "highways, where the ground itself carries water away from the gauge. Streets and storm "
+                    "drains may carry it back, but the terrain doesn't show them. The result wasn't adjusted to fit. <b>Decided:</b> accept it, and state it as a limit of using terrain in a town.",
+                    "<b>Finding: breaching was essential.</b> With pits only filled, Lena Gulch's watershed shrinks to 0.22 "
+                    "square miles, because road embankments act as ridges. How far a cut may reach, from 600 to 9,000 ft, "
+                    "makes no difference.",
+                    "<b>The quarry:</b> 227 acres of Lena Gulch drain into it, so 7.89 of its 8.24 square miles can reach the "
+                    "gauge. The pit holds about 3,050 acre-feet. All of the 100-year rain on those acres would be 89, so it "
+                    "can't spill over. Both areas are reported. <b>Decided:</b> those acres stay out of the flood.",
+                    "<b>The outlet moves to the nearest stream,</b> not the largest within 100 m as planned, since the largest "
+                    "can be a bigger river next door. The program warns when another sizable stream is that close. Lena "
+                    "Gulch has one, draining 0.57 square miles. It joins about 530 ft below the gauge, so it stays out.",
                 ],
             ),
             (
@@ -570,7 +583,8 @@ STAGES = [
                 "Flow path and streams look right on a map",
                 "Morphometrics table exports",
             ],
-            "Where it stands: the terrain is ready. Nothing has been delineated yet.",
+            "Where it stands: not met yet. Areas pass for two basins. Lena Gulch is 6.3% low, accepted for the reason in "
+            "step 5. Morphometrics are next.",
         ),
     },
     {
@@ -753,8 +767,7 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
-    "<b>Start step 5:</b> trace the three watersheds and compare them with StreamStats.",
-    "<b>Decide how to treat the quarry in Lena Gulch</b> (step 5).",
+    "<b>Start step 6:</b> measure the three basins' shape and steepness.",
 ]
 
 
@@ -810,6 +823,39 @@ def terrain_table() -> list:
                 P(
                     "The downloaded terrain with StreamStats' outlines over it, at one scale. Green is low and white is high, "
                     "over the range printed above each map. The outlines follow the ridges, which shows that the maps line up.",
+                    "small",
+                ),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
+def watershed_table() -> list:
+    """What scripts/watersheds.py traced, against StreamStats."""
+    t = pd.read_csv(SAVED / "watersheds.csv").set_index("slug")
+    lines = {
+        "Area traced": lambda r: f"{r.traced_sqmi:.2f} sq mi",
+        "StreamStats, USGS gauge page": lambda r: f"{r.streamstats_sqmi:.2f}, {r.usgs_sqmi:.2f} sq mi",
+        "Difference from StreamStats": lambda r: f"{r.difference_pct:+.1f}%".replace("-", "−"),
+        "Only in the traced basin": lambda r: f"{r.only_traced_sqmi:.2f} sq mi",
+        "Only in StreamStats' basin": lambda r: f"{r.only_streamstats_sqmi:.2f} sq mi",
+        "Can reach the outlet": lambda r: f"{r.contributing_sqmi:.2f} sq mi",
+        "Longest flow path": lambda r: f"{r.flow_path_miles:.1f} miles",
+        "Outlet moved": lambda r: f"{r.outlet_moved_ft} ft",
+    }
+    names = {"big_arroyo": "Big Arroyo", "rock_creek": "Rock Creek", "lena_gulch": "Lena Gulch"}
+    rows = [["", *names.values()]]
+    rows += [[label, *(text(t.loc[slug]) for slug in names)] for label, text in lines.items()]
+    return [
+        KeepTogether([table(rows, [2.0 * inch, 1.5 * inch, 1.5 * inch, 1.5 * inch])]),
+        Spacer(1, 6),
+        KeepTogether(
+            [
+                Image(str(FIG_WATERSHEDS), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_WATERSHEDS)),
+                P(
+                    "The traced watersheds and StreamStats' outlines, at one scale. They part company only on Lena Gulch's "
+                    "suburban side and on Big Arroyo's flat divides. Streams are drawn where they drain 0.1 square miles or more.",
                     "small",
                 ),
             ]
@@ -912,9 +958,9 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
         P("Where the project stands", "h1"),
         callout(
             "<b>Started on December 31, 2026.</b> Stage 1 is complete apart from some reading. The scope is set, and three test basins are "
-            "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. Step 4 is done: the "
-            "terrain of all three basins is downloaded, checked and ready for tracing water. Nothing has been delineated yet, "
-            "so there are no results."
+            "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The terrain "
+            "of all three basins is ready and their watersheds are traced. Two match StreamStats within 2%. Lena Gulch is "
+            "6.3% smaller, mostly in its suburbs. There are no floods yet."
         ),
         Spacer(1, 6),
         P("What to do next", "h2"),
@@ -926,6 +972,9 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                 "<b>Storms are built from each site's Atlas 14 rainfall,</b> not the Type II pattern the plan named, which the "
                 "NRCS handbook says to stop using here. Type II stays as an option (step 10).",
                 "<b>Rangeland at Big Arroyo counts as fair condition,</b> not good (step 7). The other basins keep good.",
+                "<b>Lena Gulch's area is accepted at 6.3% below StreamStats,</b> as a stated limit of terrain in towns (step 5).",
+                "<b>The quarry's 227 acres stay out of Lena Gulch's flood,</b> since their water can't reach the gauge (step 5).",
+                "<b>The outlet snaps to the nearest stream,</b> not the largest one in reach (step 5).",
                 "<b>WhiteboxTools does the terrain work,</b> not pysheds, which takes over a minute to load on this "
                 "computer's Python.",
                 "<b>Reference data is kept in Git.</b> The USGS and NOAA revise their figures and their services fail at times, "
@@ -1068,7 +1117,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                     "Watershed",
                     "Snap the outlet, trace the basin, streams and longest flow path, and measure them.",
                     "—",
-                    "delineate.py<br/>morph.py",
+                    "delineate.py *<br/>morph.py",
                     "5–6",
                 ],
                 [
@@ -1169,7 +1218,13 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             "the decisions made and what turned up."
         ),
     ]
-    extras = {2: basin_table, 4: terrain_table, 10: lambda: storm_shape(storm_peaks), 13: reference_table}
+    extras = {
+        2: basin_table,
+        4: terrain_table,
+        5: watershed_table,
+        10: lambda: storm_shape(storm_peaks),
+        13: reference_table,
+    }
     for stage in STAGES:
         for i, (number, title, status, what, details) in enumerate(stage["steps"]):
             block = step(number, title, status, what, details)
@@ -1186,7 +1241,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             [
                 P("5. Running it yourself", "h1"),
                 P(
-                    "So far the tests, the reference data, the terrain and this guide can be run. Python 3.13 or newer; 3.15 was tested."
+                    "So far the tests, the reference data, the terrain, the watersheds and this guide can be run. Python 3.13 or newer; 3.15 was tested."
                 ),
                 listing(
                     """
@@ -1197,6 +1252,7 @@ pip install --no-deps -e .        # the hydroreport package itself
 pytest                            # run the tests
 python scripts/test_basins.py     # fetch the reference data, under a minute
 python scripts/terrain.py         # download and check the terrain
+python scripts/watersheds.py      # trace the watersheds, under a minute
 python docs/build_guide.py        # rebuild this guide
 """
                 ),
@@ -1226,13 +1282,18 @@ print(round(flow.max()), "cfs")
                         ["docs/", "This guide, build_guide.py, method.md, scope.md and the figures", "Started"],
                         [
                             "src/hydroreport/",
-                            "The program: settings, terrain, rainfall, hydrographs, USGS data",
+                            "The program: settings, terrain, watersheds, rainfall, hydrographs, USGS data",
                             "Started",
                         ],
                         ["studies/", "One YAML file per study: outlet, projection, storms, options", "Started"],
                         ["scripts/test_basins.py", "Downloads the reference data and draws the basins", "Done"],
                         ["scripts/terrain.py", "Downloads the terrain, checks it and draws it", "Done"],
-                        ["data/test_basins/", "Outlines, peaks, rainfall, USGS floods and terrain checks", "Done"],
+                        ["scripts/watersheds.py", "Traces the watersheds and compares them with StreamStats", "Done"],
+                        [
+                            "data/test_basins/",
+                            "Outlines, peaks, rainfall, USGS floods and the results so far",
+                            "Started",
+                        ],
                         ["data/cache/", "Terrain downloads, kept out of Git", "Started"],
                         ["tests/", "Automated tests (pytest)", "Started"],
                         ["requirements.txt", "The Python packages, at exact versions", "Done"],

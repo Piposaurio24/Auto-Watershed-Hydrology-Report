@@ -45,6 +45,7 @@ class Study:
     crs: int  # EPSG code of a projected system in US survey feet
     storms: tuple[int, ...]  # return periods, years
     gauge: str | None = None  # USGS station number, for the test basins
+    hollows: tuple[tuple[float, float], ...] = ()  # latitude, longitude of quarries and the like that keep their water
     options: Options = field(default_factory=Options)
 
 
@@ -67,5 +68,6 @@ def load_study(path: str | Path) -> Study:
         crs=int(raw["crs"]),
         storms=tuple(int(t) for t in raw["storms"]),
         gauge=raw.get("gauge"),
+        hollows=tuple((float(h["lat"]), float(h["lon"])) for h in raw.get("hollows") or ()),
         options=Options(**options),
     )

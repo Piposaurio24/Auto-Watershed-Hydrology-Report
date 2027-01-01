@@ -5,5 +5,7 @@ outlet:  # on StreamStats' stream cell, at the gauge
   lat: 39.740403
   lon: -105.148833
 crs: 2232  # Colorado State Plane, US survey feet
+hollows:  # an open-pit quarry, far deeper than any storm could fill
+  - {lat: 39.70735, lon: -105.21685}
 storms: [2, 5, 10, 25, 50, 100]
 options: {}  # the defaults are in src/hydroreport/config.py

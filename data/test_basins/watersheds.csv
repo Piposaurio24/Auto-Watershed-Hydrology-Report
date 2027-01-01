@@ -1,0 +1,4 @@
+slug,traced_sqmi,streamstats_sqmi,usgs_sqmi,difference_pct,only_traced_sqmi,only_streamstats_sqmi,overlap_pct,contributing_sqmi,hollow_depth_ft,hollow_acre_ft,flow_path_miles,outlet_moved_ft,warnings
+big_arroyo,15.73,15.49,15.4,1.6,0.4,0.16,96.5,15.73,0,0,10.84,24,
+rock_creek,6.78,6.79,6.77,-0.2,0.05,0.06,98.4,6.78,0,0,6.46,28,
+lena_gulch,8.24,8.8,9.06,-6.3,0.26,0.83,88.0,7.89,187,3050,7.26,20,"a stream draining 0.57 sq mi passes 313 ft from the outlet, outside the 8.24 sq mi traced: check which side of the outlet it joins"

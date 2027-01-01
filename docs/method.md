@@ -7,7 +7,7 @@ Sources, by short name:
 - **TR-55**: NRCS, *Urban Hydrology for Small Watersheds*, 2nd ed., June 1986
 - **NEH 4, 9, 10, 15, 16**: NRCS, *National Engineering Handbook*, Part 630, by chapter. Read for these notes: chapter 4 (August 2019), 15 (May 2010) and 16 (March 2007). Chapters 9 and 10 are still to be read.
 
-## 0. Terrain (USGS 3DEP)
+## 1. Terrain (USGS 3DEP)
 
 `src/hydroreport/dem.py` reads the 1/3 arc-second DEM around the outlet, projects it to the study's State Plane zone with 30 ft cells, converts metres to US survey feet and makes it drain with WhiteboxTools.
 
@@ -15,7 +15,16 @@ Sources, by short name:
 - **Look at large edits.** `large_edits` lists every change over 20 ft. A real hollow, such as a quarry, gets drained like a false one, and then its water counts toward the flood when it shouldn't.
 - **File format matters.** WhiteboxTools misreads GeoTIFFs compressed with a predictor and reports no error, so the files are written without one and read back to check. The drained terrain needs 64-bit numbers: 32 bits round away the slight slopes given to flats.
 
-## 1. Runoff from rainfall (NEH 10, TR-55 chapter 2)
+## 2. Watershed (D8)
+
+`src/hydroreport/delineate.py`. Each cell drains to the steepest of its eight neighbours, and the basin is every cell whose path reaches the outlet.
+
+- **Breach, don't just fill.** With filling alone, Lena Gulch's basin is 0.22 sq mi instead of 8.24, because road embankments act as ridges.
+- **The outlet moves to the nearest stream cell** (0.1 sq mi or more, within 100 m). Another stream that close, with 5% or more of the basin's area, gives a warning.
+- **Closed hollows.** Land listed under `hollows` in a study file drains into a pit that keeps its water. The basin's full area and its contributing area are both reported. **Decided:** floods use the contributing area. Lena Gulch's quarry holds about 3,050 acre-ft; all of the 100-year rain on its 227 acres is 227 x 4.71 / 12 = 89.
+- **Towns.** Terrain doesn't show storm drains. Lena Gulch comes out 6.3% below StreamStats for that reason or a similar one; which outline is right has not been settled. **Decided:** keep the traced area and state the gap.
+
+## 3. Runoff from rainfall (NEH 10, TR-55 chapter 2)
 
     S  = 1000 / CN - 10
     Ia = 0.2 S
@@ -26,7 +35,7 @@ P is the rain so far, Q the runoff so far, S the most the ground can hold back a
 - The curve numbers in TR-55 assume Ia = 0.2 S and average moisture (AMC II). Changing the ratio means changing the curve numbers too.
 - The method is weakest when runoff is under about half an inch, which is the usual case here in the 2- to 10-year storms.
 
-## 2. Curve number (TR-55 table 2-2, NEH 9)
+## 4. Curve number (TR-55 table 2-2, NEH 9)
 
 One value per combination of land cover and hydrologic soil group, weighted by area.
 
@@ -35,7 +44,7 @@ One value per combination of land cover and hydrologic soil group, weighted by a
 - **Don't count pavement twice.** TR-55's urban districts already include their pavement. Use either those, or the impervious layer with CN 98 plus open space for the rest.
 - Dual soil groups (A/D, B/D, C/D) count as D unless the land is drained.
 
-## 3. Design rainfall (NEH 4, NOAA Atlas 14 volume 8)
+## 5. Design rainfall (NEH 4, NOAA Atlas 14 volume 8)
 
 24-hour depths at the basin's centroid, 2- to 100-year.
 
@@ -51,7 +60,7 @@ Both are written in `src/hydroreport/rain.py`: `type_ii`, and `nested`, which bu
 
 **Areal reduction.** Atlas 14 gives depths at a point, and a storm's average over a large basin is lower. The report should say whether a reduction was applied, above all for Big Arroyo (15.5 sq mi).
 
-## 4. Time of concentration (NEH 15)
+## 6. Time of concentration (NEH 15)
 
 Tc is the sum of the travel times along the longest flow path.
 
@@ -64,7 +73,7 @@ Tc is the sum of the travel times along the longest flow path.
 - NEH 15 figure 15-4 has seven shallow-flow equations. Short-grass pasture (6.962 s^0.5) suits the plains better than the two in TR-55.
 - **Kirpich is a weak check here.** It was fitted to seven Tennessee farm basins of 1.25 to 112 acres. The test basins have 4,000 to 10,000. Expect it to disagree, and don't tune to it.
 
-## 5. Hydrograph (NEH 16)
+## 7. Hydrograph (NEH 16)
 
     D  = 0.133 Tc            (time step, at most 0.17 Tc)
     Tp = D / 2 + 0.6 Tc
@@ -75,7 +84,7 @@ The unit hydrograph follows table 16-1, scaled so it holds exactly one inch. Mul
 - 484 is an average. NEH 16 reports values from below 100 to more than 600, higher in steep land.
 - NEH 16 suggests no subarea above 20 sq mi, which is also this version's limit.
 
-## 6. What the results are checked against
+## 8. What the results are checked against
 
 **HEC-HMS** with the same inputs tests the arithmetic, not the method. A match within 2% says the code is right, not that the flow is.
 
