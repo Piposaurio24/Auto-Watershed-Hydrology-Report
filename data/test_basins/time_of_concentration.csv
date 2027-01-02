@@ -1,0 +1,4 @@
+slug,hours,sheet_h,shallow_h,channel_h,lag_equation_h,kirpich_h,channel_n_0.03_h,channel_n_0.05_h,channel_from_0.05_sqmi_h,channel_from_0.25_sqmi_h
+big_arroyo,3.752,0.205,0.723,2.823,5.6,3.21,3.073,4.457,3.593,4.426
+rock_creek,3.038,0.129,0.283,2.626,1.546,0.895,3.038,3.038,3.051,3.053
+lena_gulch,2.789,0.201,0.167,2.421,2.076,1.291,2.686,2.992,2.801,2.844

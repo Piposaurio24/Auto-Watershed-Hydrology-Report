@@ -112,13 +112,32 @@ Atlas 14 depths for 5 minutes to 24 hours, 2- to 100-year (partial duration seri
 Tc is the sum of the travel times along the longest flow path.
 
     Sheet flow            Tt = 0.007 (n L)^0.8 / (P2^0.5 s^0.4)
-    Shallow concentrated  V = 16.135 s^0.5 (grassed waterway), 20.328 s^0.5 (paved)
+    Shallow concentrated  V = k s^0.5, k by land cover from table 15-3: 2.516 (wet brush) to 20.328 (paved)
     Channel               V = 1.49 r^(2/3) s^0.5 / n, flowing bank-full
     Lag                   L = 0.6 Tc
+    Lag equation          Tc = l^0.8 (1000/CN - 9)^0.7 / (1140 Y^0.5), Y the land slope in percent
 
 - **Sheet flow stops at 100 ft.** TR-55 (1986) allowed 300 ft; NEH 15 (2010) lowered it. It also gives the McCuen-Spiess limit, 100 s^0.5 / n, which is often shorter: 77 ft for range (n = 0.13) at a 1% slope.
-- NEH 15 figure 15-4 has seven shallow-flow equations. Short-grass pasture (6.962 s^0.5) suits the plains better than the two in TR-55.
-- **Kirpich is a weak check here.** It was fitted to seven Tennessee farm basins of 1.25 to 112 acres. The test basins have 4,000 to 10,000. Expect it to disagree, and don't tune to it.
+- **Shallow flow** uses NEH 15's seven equations instead of TR-55's two. Range takes short-grass pasture (6.962 s^0.5) and streets take pavement. It runs until the path drains 0.1 sq mi, where the streams of section 2 begin.
+- **The channel is taken 1,000 ft at a time.** Width and depth when full come from the area drained, by Bieger and others' curves (2015, areas in km2, sizes in m): plains 2.56 A^0.351 and 0.38 A^0.191, mountains 1.24 A^0.435 and 0.23 A^0.225. `channel_region` in the study file picks the set. The section is taken as a rectangle.
+- **Roughness.** Natural channels in the mountain set use Jarrett's equation for Colorado's steep streams (USGS WRIR 85-4004), `n = 0.39 S^0.38 R^-0.16`. It was made on slopes of 0.2 to 4%, and 93% of Rock Creek's channel and 44% of Lena Gulch's is steeper, so S is held at 0.04 there. Without that limit Rock Creek would take 3.8 h and Lena Gulch 3.2 h. Plains channels, and reaches where more than half the land within 500 ft is developed, use `channel_n`, 0.04.
+- **No faster than critical flow,** as Jarrett recommends for natural streams.
+- **Cross-check: the lag equation** (NEH 15, eq. 15-4b). It sees only length, curve number and land slope, and can't tell a rough channel from a smooth one.
+- **Kirpich is only listed.** It was fitted to seven Tennessee farm basins of 1.25 to 112 acres. The test basins have 4,000 to 10,000.
+
+| Hours | Flow path | Lag equation | Kirpich | Flow path, n 0.03 to 0.05 |
+|---|---|---|---|---|
+| Big Arroyo | 3.75 | 5.60 | 3.21 | 3.07 to 4.46 |
+| Rock Creek | 3.04 | 1.55 | 0.90 | 3.04 |
+| Lena Gulch | 2.79 | 2.08 | 1.29 | 2.69 to 2.99 |
+
+**Check against real floods** (`scripts/flood_timing.py`). The unit hydrograph of section 8 stays above half its peak for 0.76 Tc, and rain that lasts only widens a flood. So a flood that rises from the whole basin puts a ceiling of about 1.3 times its width on Tc. `data/test_basins/flood_timing.csv` has the floods of May to September since 2013.
+
+- *Rock Creek:* the narrowest of 12, a small one of 44 cfs, was 2.2 h wide, a ceiling of 2.8 h. The four above 400 cfs were 3.0 to 7.6 h wide. That is close to the flow path's 3.0 h. Nothing was as narrow as the 1.2 h that the lag equation allows.
+- *Lena Gulch:* six of the eight largest were 0.75 to 1.7 h wide, ceilings of 1.0 to 2.2 h, mostly below both methods. They went from half to full in 5 to 35 minutes, which fits a storm over the paved lower part, where the flow path takes 1.0 h. A single Tc can't describe both halves. Step 13 should test splitting the basin.
+- *Big Arroyo:* only daily flows were kept, so there is no such check.
+
+The limit on S was set after seeing these floods, though its value is the edge of Jarrett's data and was not fitted to them. No flood peak was used.
 
 ## 8. Hydrograph (NEH 16)
 

@@ -39,7 +39,9 @@ def test_big_arroyo_uses_its_measured_cover_and_the_rest_keep_the_defaults():
     options = {load_study(p).slug: load_study(p).options for p in STUDIES}
     juniper = {"shrub_cover": "pinyon_juniper", "evergreen_cover": "pinyon_juniper"}
     measured = {"herbaceous": 75.5, "pinyon_juniper": 80.9}
-    assert options["big_arroyo"] == Options(hydrologic_condition="fair", ground_cover=measured, **juniper)
+    assert options["big_arroyo"] == Options(
+        hydrologic_condition="fair", ground_cover=measured, channel_region="plains", **juniper
+    )
     yearly = pd.read_csv(SAVED / "ground_cover.csv")
     assert [yearly.grassland_pct.median(), yearly.shrubland_pct.median()] == list(measured.values())
     assert options["rock_creek"] == Options(shrub_cover="oak_aspen")

@@ -4,7 +4,7 @@
 
 **Pick a point on a stream and get a hydrology study back:** the watershed above it, its shape and slope, a curve number from its land cover and soils, and the flood it would send down in the 2- to 100-year storms.
 
-> **Status: early.** The program traces and measures the three test watersheds and works out their curve numbers and design storms, and its runoff and hydrograph equations are written and tested. Floods and the report are still to come. This is an academic tool, not for design.
+> **Status: early.** The program traces and measures the three test watersheds and works out their curve numbers, design storms and times of concentration, and its runoff and hydrograph equations are written and tested. Floods and the report are still to come. This is an academic tool, not for design.
 
 ![The three test basins, drawn to the same scale, and each one's yearly peak flows](docs/figures/test_basins.png)
 
@@ -51,6 +51,8 @@ python scripts/landcover.py       # map their land cover, under a minute
 python scripts/soils.py           # map their soils, under a minute
 python scripts/curve_numbers.py   # work out their curve numbers, under a minute
 python scripts/storms.py          # build their design storms, under a minute
+python scripts/travel_time.py     # work out their travel times, under a minute
+python scripts/flood_timing.py    # time real floods as a check, about 10 minutes the first time
 python docs/build_guide.py        # rebuild the project guide
 ```
 
@@ -58,7 +60,7 @@ python docs/build_guide.py        # rebuild the project guide
 
 | Path | Contents |
 |---|---|
-| `src/hydroreport/` | The program. So far: settings, terrain, watersheds, shape and slope, land cover, soils, curve numbers, rainfall, runoff and hydrographs, USGS data |
+| `src/hydroreport/` | The program. So far: settings, terrain, watersheds, shape and slope, land cover, soils, curve numbers, rainfall, time of concentration, runoff and hydrographs, USGS data |
 | `studies/` | One settings file per study |
 | `scripts/test_basins.py` | Downloads the reference data |
 | `scripts/terrain.py` | Downloads the test basins' terrain, checks it and draws it |
@@ -68,13 +70,15 @@ python docs/build_guide.py        # rebuild the project guide
 | `scripts/soils.py` | Maps the test basins' hydrologic soil groups |
 | `scripts/curve_numbers.py` | Combines cover and soil into the test basins' curve numbers |
 | `scripts/storms.py` | Builds the test basins' design storms |
+| `scripts/travel_time.py` | Works out the test basins' times of concentration |
+| `scripts/flood_timing.py` | Measures how fast real floods passed two of the gauges |
 | `data/test_basins/` | Reference data for the test basins, and the results so far |
 | `docs/` | The [project guide (PDF)](docs/Auto_Watershed_Hydrology_Report_project_guide.pdf), the [method notes](docs/method.md) and the [scope](docs/scope.md) |
 | `tests/` | pytest; run on every push with ruff |
 
 ## Sources
 
-Basin outlines and regression equations: USGS StreamStats. Peak flows: USGS National Water Information System. Flood frequency at the gauges: USGS [SIR 2016-5099](https://pubs.usgs.gov/sir/2016/5099/sir20165099.pdf). Published elevations and slopes: the same report and USGS [SIR 2009-5136](https://pubs.usgs.gov/sir/2009/5136/pdf/SIR09-5136.pdf). Terrain: USGS 3D Elevation Program, 1/3 arc-second. Land cover: NLCD 2021 (MRLC). Vegetation types and ground cover: LANDFIRE 2023 and the Rangeland Analysis Platform. Rainfall: NOAA Atlas 14. Soils: USDA NRCS SSURGO and STATSGO. Methods: NRCS TR-55 and National Engineering Handbook, Part 630.
+Basin outlines and regression equations: USGS StreamStats. Peak flows: USGS National Water Information System. Flow readings: the same. Flood frequency at the gauges: USGS [SIR 2016-5099](https://pubs.usgs.gov/sir/2016/5099/sir20165099.pdf). Published elevations and slopes: the same report and USGS [SIR 2009-5136](https://pubs.usgs.gov/sir/2009/5136/pdf/SIR09-5136.pdf). Terrain: USGS 3D Elevation Program, 1/3 arc-second. Land cover: NLCD 2021 (MRLC). Vegetation types and ground cover: LANDFIRE 2023 and the Rangeland Analysis Platform. Rainfall: NOAA Atlas 14. Soils: USDA NRCS SSURGO and STATSGO. Methods: NRCS TR-55 and National Engineering Handbook, Part 630. Channel size: Bieger and others (2015). Roughness of mountain streams: Jarrett (USGS [WRIR 85-4004](https://pubs.usgs.gov/wri/1985/4004/report.pdf)).
 
 ## License
 

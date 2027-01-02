@@ -56,6 +56,7 @@ FIG_COVER_MAP = FIG_DIR / "land_cover.png"  # drawn by scripts/landcover.py
 FIG_SOILS = FIG_DIR / "soils.png"  # drawn by scripts/soils.py
 FIG_CN_MAP = FIG_DIR / "curve_numbers.png"  # drawn by scripts/curve_numbers.py
 FIG_RAIN = FIG_DIR / "storms.png"  # drawn by scripts/storms.py
+FIG_TRAVEL = FIG_DIR / "travel_time.png"  # drawn by scripts/travel_time.py
 SAVED = ROOT / "data" / "test_basins"
 REPO = "https://github.com/Piposaurio24/Auto-Watershed-Hydrology-Report"
 BOARD = "https://claude.ai/artifact/C7EDRaw2Ki4ikWWhmCinED"
@@ -718,15 +719,34 @@ STAGES = [
             (
                 11,
                 "Time of concentration",
-                "planned",
+                "done",
                 "Work out how long water takes from the farthest point to the outlet.",
                 [
-                    "<b>Method:</b> split the longest flow path into sheet flow (at most 100 ft), shallow flow and channel, "
-                    "and add their travel times.",
-                    "<b>Watch for:</b> channel size and roughness don't come from a 10 m DEM. They have to be assumed, and "
-                    "most of the travel time is in the channel, so test how much they matter.",
-                    "<b>Finding:</b> Kirpich, the planned cross-check, was fitted to farm basins of 1.25 to 112 acres. The "
-                    "test basins have 4,000 to 10,000. Disagreement is expected and shouldn't be tuned away.",
+                    f"<b>Done:</b> {code('src/hydroreport/tc.py')} follows each basin's longest flow path, as a thin sheet over the "
+                    "ground, then in rills, then in the channel, and adds the times: 3.8 hours at Big Arroyo, 3.0 at Rock "
+                    "Creek and 2.8 at Lena Gulch. Most of it is spent in the channel.",
+                    "<b>Checked:</b> the equations give the handbook's printed examples (chapter 15).",
+                    "<b>Channel size is estimated,</b> since a 10 m DEM can't show it: published curves give the width and depth of a "
+                    "full channel from the area it drains (Bieger and others, 2015). Against USGS measurements of full flow "
+                    "they come close: 31 feet wide for a measured 32 at Big Arroyo, and 13 for 14.5 at Rock Creek.",
+                    "<b>Roughness depends on the stream.</b> Steep, rocky mountain streams are far rougher than handbook "
+                    "tables suggest, so they use an equation measured on Colorado streams (Jarrett, 1985). It was made on "
+                    "slopes up to 4%, and most of Rock Creek is steeper, so steeper reaches keep the roughness of 4%. Plains "
+                    "and town channels use n = 0.04.",
+                    "<b>The cross-check disagrees.</b> The handbook's lag equation gives 5.6, 1.6 and 2.1 hours. In a trial, using it "
+                    "instead would cut Big Arroyo's 100-year peak by 28%, and raise Rock Creek's by 56% and Lena Gulch's by 21%.",
+                    "<b>Finding: Rock Creek's own floods favor the slower answer.</b> The longer water takes to arrive, the "
+                    "wider the flood. The narrowest there stayed above half its peak for 2.2 hours, which allows a time of "
+                    "concentration of up to about 2.8 hours. With the lag equation's 1.6, a short burst "
+                    "would give a flood 1.2 hours wide, and none of the 12 was that narrow.",
+                    "<b>Finding: Lena Gulch's sharpest floods are faster than the model.</b> Six of its eight largest stayed above "
+                    "half their peak for 0.8 to 1.7 hours, which points to about 2 hours or less. They rose to it from half in "
+                    "5 to 35 minutes, so they probably came from storms over the paved lower part, which takes 1.0 hour to cross. One number for the whole basin hides that. "
+                    "Step 13 should test splitting it in two.",
+                    "<b>Watch for:</b> Big Arroyo's result rests on its assumed roughness: 3.1 hours with n = 0.03, 4.5 with 0.05. "
+                    "Its gauge kept only daily flows, so flood timing can't settle it.",
+                    "<b>Finding:</b> Kirpich, the cross-check the plan named, gives 3.2, 0.9 and 1.3 hours. It was fitted to farm "
+                    "basins of 1.25 to 112 acres, and these have 4,000 to 10,000, so it is only listed.",
                 ],
             ),
             (
@@ -822,7 +842,7 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
-    "<b>Start step 11:</b> work out the time of concentration.",
+    "<b>Start step 12:</b> turn the design storms into floods.",
 ]
 
 
@@ -1090,6 +1110,46 @@ def rain_table() -> list:
     ]
 
 
+def travel_table() -> list:
+    """Hours along the flow path, and by the other methods, from scripts/travel_time.py."""
+    t = pd.read_csv(SAVED / "time_of_concentration.csv").set_index("slug")
+    order = ["big_arroyo", "rock_creek", "lena_gulch"]
+    rows = [["Hours", "Big Arroyo", "Rock Creek", "Lena Gulch"]]
+    for column, label in (
+        ("sheet_h", "Sheet flow, at most 100 feet"),
+        ("shallow_h", "Shallow flow"),
+        ("channel_h", "Channel"),
+        ("hours", "<b>Time of concentration</b>"),
+        ("lag_equation_h", "Lag equation instead"),
+        ("channel_n_0.03_h", "With a smoother channel, n = 0.03"),
+        ("channel_n_0.05_h", "With a rougher channel, n = 0.05"),
+    ):
+        mark = "<b>{:.2f}</b>" if column == "hours" else "{:.2f}"
+        rows.append([label, *(mark.format(t.loc[slug, column]) for slug in order)])
+    return [
+        KeepTogether(
+            [
+                table(rows, [2.75 * inch, 1.25 * inch, 1.25 * inch, 1.25 * inch]),
+                Spacer(1, 3),
+                P(
+                    "Rock Creek's channel takes its roughness from Jarrett's equation throughout, so n doesn't move it.",
+                    "small",
+                ),
+            ]
+        ),
+        KeepTogether(
+            [
+                Image(str(FIG_TRAVEL), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_TRAVEL)),
+                P(
+                    "The longest flow paths from the divide to the outlet. Water moves one dot further every half hour.",
+                    "small",
+                ),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
 def storm_shape(peaks: tuple[float, float]) -> list:
     return [
         KeepTogether(
@@ -1187,7 +1247,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The terrain "
             "of all three basins is ready and their watersheds are traced. Two match StreamStats within 2%. Lena Gulch is "
             "6.3% smaller, mostly in its suburbs. Their shape and steepness are measured, which completes stage 2. "
-            "Their land cover and soils are combined into curve numbers of 76, 71 and 82, which completes stage 3. Their design storms are built. There are no floods yet."
+            "Their land cover and soils are combined into curve numbers of 76, 71 and 82, which completes stage 3. Their design storms are built, and water takes 3.8, 3.0 and 2.8 hours to cross them. There are no floods yet."
         ),
         Spacer(1, 6),
         P("What to do next", "h2"),
@@ -1198,6 +1258,8 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                 "<b>The three test basins are agreed:</b> Big Arroyo, Rock Creek and Lena Gulch (step 2).",
                 "<b>Storms are built from each site's Atlas 14 rainfall,</b> not the Type II pattern the plan named, which the "
                 "NRCS handbook says to stop using here. Type II stays as an option (step 10).",
+                "<b>Travel times follow the flow path,</b> not the lag equation, and the mountain roughness equation stops at "
+                "the 4% slope it was measured to (step 11).",
                 "<b>Rain is reduced for the size of the basin,</b> as Atlas 14's manual describes (step 10).",
                 "<b>Big Arroyo uses its measured ground cover,</b> 75.5% on the grassland. Fair condition, the first choice, is "
                 "shown as the cautious case. The other basins use good (step 9).",
@@ -1363,7 +1425,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                     "Flood",
                     "Travel time, runoff and the hydrograph for each storm.",
                     "—",
-                    "tc.py<br/>hydro.py *",
+                    "tc.py *<br/>hydro.py *",
                     "11–12",
                 ],
                 ["Checks", "Compare with StreamStats, the gauges and HEC-HMS.", "USGS", "usgs.py *", "13"],
@@ -1458,6 +1520,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
         8: soil_table,
         9: curve_table,
         10: lambda: rain_table() + storm_shape(storm_peaks),
+        11: travel_table,
         13: reference_table,
     }
     for stage in STAGES:
@@ -1476,7 +1539,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             [
                 P("5. Running it yourself", "h1"),
                 P(
-                    "So far the tests, the reference data, the terrain, the watersheds, their measures, land cover, soils, curve numbers and design storms, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
+                    "So far the tests, the reference data, the terrain, the watersheds, their measures, land cover, soils, curve numbers, design storms and travel times, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
                 ),
                 listing(
                     """
@@ -1493,6 +1556,8 @@ python scripts/landcover.py       # map their land cover, under a minute
 python scripts/soils.py           # map their soils, under a minute
 python scripts/curve_numbers.py   # work out their curve numbers, under a minute
 python scripts/storms.py          # build their design storms, under a minute
+python scripts/travel_time.py     # time the water, under a minute
+python scripts/flood_timing.py    # time real floods, 10 minutes at first
 python docs/build_guide.py        # rebuild this guide
 """
                 ),
@@ -1534,12 +1599,14 @@ print(round(flow.max()), "cfs")
                         ["scripts/soils.py", "Maps the hydrologic soil groups", "Done"],
                         ["scripts/curve_numbers.py", "Combines cover and soil into curve numbers", "Done"],
                         ["scripts/storms.py", "Builds the design storms", "Done"],
+                        ["scripts/travel_time.py", "Works out the times of concentration", "Done"],
+                        ["scripts/flood_timing.py", "Measures how fast real floods passed two gauges", "Done"],
                         [
                             "data/test_basins/",
                             "Outlines, peaks, rainfall, USGS floods and the results so far",
                             "Started",
                         ],
-                        ["data/cache/", "Terrain, land cover and soil downloads, kept out of Git", "Started"],
+                        ["data/cache/", "Terrain, land cover, soil and flow downloads, kept out of Git", "Started"],
                         ["tests/", "Automated tests (pytest)", "Started"],
                         ["requirements.txt", "The Python packages, at exact versions", "Done"],
                         ["examples/", "A finished report for each test basin", "Planned"],
@@ -1602,6 +1669,11 @@ print(round(flow.max()), "cfs")
                         "U.S. Weather Bureau (1957–1960). <i>Rainfall Intensity-Frequency Regime</i>, Technical Paper 29: the curves for "
                         "area, used through Leclerc and Schaake's equation (1972) as given by Allen and DeGaetano, "
                         "<link href='https://ams.confex.com/ams/pdfpapers/41142.pdf' color='#257de0'>PDF</link>.",
+                        "Jarrett, R.D. (1985). <i>Determination of Roughness Coefficients for Streams in Colorado</i>, USGS WRIR 85-4004. "
+                        "<link href='https://pubs.usgs.gov/wri/1985/4004/report.pdf' color='#257de0'>PDF</link>.",
+                        "Bieger, K. and others (2015). “Development and Evaluation of Bankfull Hydraulic Geometry Relationships for the "
+                        "Physiographic Regions of the United States”, <i>JAWRA</i> 51. "
+                        "<link href='https://doi.org/10.1111/jawr.12282' color='#257de0'>doi:10.1111/jawr.12282</link>.",
                         "USGS (2016). <i>Paleoflood Investigations to Improve Peak-Streamflow Regional-Regression Equations for "
                         "Natural Streamflow in Eastern Colorado, 2015</i>, SIR 2016-5099. "
                         "<link href='https://pubs.usgs.gov/sir/2016/5099/sir20165099.pdf' color='#257de0'>PDF</link>. Source of "
@@ -1623,7 +1695,7 @@ print(round(flow.max()), "cfs")
                         "University of Montana and USDA. <i>Rangeland Analysis Platform</i>, vegetation cover version 3, 1986–2024. "
                         "<link href='https://rangelands.app/' color='#257de0'>Website</link>. The error quoted for bare ground is from "
                         "<link href='https://pubs.usgs.gov/publication/70263798' color='#257de0'>Harrison and others (2025)</link>.",
-                        "USGS. National Water Information System, peak streamflow for Colorado; retrieved December 31, 2026.",
+                        "USGS. National Water Information System, peak streamflow for Colorado, retrieved December 31, 2026, and flow readings at two gauges, retrieved January 1, 2027.",
                     ]
                 ),
             ]

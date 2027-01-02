@@ -13,3 +13,4 @@ options:  # the other defaults are in src/hydroreport/config.py
   hydrologic_condition: fair  # the cautious case, for comparison, and for any cover with no measurement
   shrub_cover: pinyon_juniper  # LANDFIRE maps over half of the shrubland as juniper
   evergreen_cover: pinyon_juniper
+  channel_region: plains

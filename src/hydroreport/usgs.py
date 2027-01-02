@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import csv
 
+import pandas as pd
 import requests
 from pyproj import Geod
 from shapely.geometry import MultiPolygon, Polygon, shape
 
 STREAMSTATS = "https://streamstats.usgs.gov/"  # asks for at most four requests at once
 PEAKS = "https://nwis.waterdata.usgs.gov/nwis/peak"
+FLOWS = "https://waterservices.usgs.gov/nwis/iv/"
 SQM_PER_SQMI = 2_589_988.11
 GEOD = Geod(ellps="GRS80")
 # StreamStats names a flood by its yearly chance; the return period in years is one over it
@@ -90,3 +92,21 @@ def annual_peaks(site: str) -> list[dict]:
     reply = requests.get(PEAKS, params={"site_no": site, "agency_cd": "USGS", "format": "rdb"}, timeout=60)
     reply.raise_for_status()
     return parse_peaks(reply.text)
+
+
+def parse_flows(text: str) -> pd.Series:
+    """Flow (cfs) by local time from a tab-separated USGS file of readings; the gauge's gaps and codes are left out."""
+    rows = [line.split("\t") for line in text.splitlines() if line.startswith("USGS\t")]
+    flow = pd.Series([r[4] for r in rows], index=pd.to_datetime([r[2] for r in rows]), dtype=object)
+    flow = pd.to_numeric(flow, errors="coerce").dropna()
+    return flow[~flow.index.duplicated()]
+
+
+def flow_readings(site: str, start: str, end: str) -> str:
+    """Every flow reading at a gauge between two dates, as the USGS sends it. Slow: a season can take two minutes."""
+    query = {"format": "rdb", "sites": site, "parameterCd": "00060", "startDT": start, "endDT": end}
+    reply = requests.get(FLOWS, params=query, timeout=180)
+    if reply.status_code == 404:  # how the service says it holds nothing for those dates
+        return ""
+    reply.raise_for_status()
+    return reply.text

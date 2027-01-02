@@ -13,6 +13,7 @@ CHOICES = {
     "evergreen_cover": ("woods", "pinyon_juniper"),
     "amc": ("I", "II", "III"),
     "rainfall_distribution": ("type_ii", "atlas14"),
+    "channel_region": ("plains", "mountains"),
 }
 MEASURABLE = ("herbaceous", "oak_aspen", "pinyon_juniper", "sagebrush")  # the covers NEH 630 draws against density
 
@@ -33,13 +34,15 @@ class Options:
     ia_ratio: float = 0.2
     rainfall_distribution: str = "atlas14"
     areal_reduction: bool = True  # a storm's average over a basin is less than its depth at a point
+    channel_region: str = "mountains"  # which streams the channel's size, and in the wild its roughness, come from
+    channel_n: float = 0.04  # roughness of channels on the plains and in town
     peak_rate_factor: float = 484.0
 
     def __post_init__(self) -> None:
         for name, allowed in CHOICES.items():
             if getattr(self, name) not in allowed:
                 raise ValueError(f"{name} must be one of {', '.join(allowed)}, not {getattr(self, name)!r}")
-        for name in ("box_km", "snap_distance_m", "stream_threshold_sqmi", "ia_ratio", "peak_rate_factor"):
+        for name in ("box_km", "snap_distance_m", "stream_threshold_sqmi", "ia_ratio", "peak_rate_factor", "channel_n"):
             if not getattr(self, name) > 0:
                 raise ValueError(f"{name} must be above zero")
         for row, percent in self.ground_cover.items():
