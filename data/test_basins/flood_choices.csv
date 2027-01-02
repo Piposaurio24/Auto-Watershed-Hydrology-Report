@@ -1,0 +1,199 @@
+slug,choice,years,peak_cfs,runoff_in
+big_arroyo,chosen,2,830.0,0.383
+big_arroyo,chosen,5,1518.8,0.644
+big_arroyo,chosen,10,2229.9,0.91
+big_arroyo,chosen,25,3399.7,1.346
+big_arroyo,chosen,50,4437.4,1.734
+big_arroyo,chosen,100,5588.7,2.167
+big_arroyo,dry ground,2,119.1,0.067
+big_arroyo,dry ground,5,312.1,0.158
+big_arroyo,dry ground,10,584.1,0.274
+big_arroyo,dry ground,25,1132.2,0.499
+big_arroyo,dry ground,50,1694.4,0.725
+big_arroyo,dry ground,100,2379.3,0.996
+big_arroyo,wet ground,2,2161.8,0.902
+big_arroyo,wet ground,5,3277.0,1.3
+big_arroyo,wet ground,10,4306.8,1.674
+big_arroyo,wet ground,25,5865.3,2.247
+big_arroyo,wet ground,50,7159.1,2.732
+big_arroyo,wet ground,100,8532.0,3.254
+big_arroyo,low rain,2,452.3,0.226
+big_arroyo,low rain,5,888.2,0.402
+big_arroyo,low rain,10,1345.7,0.58
+big_arroyo,low rain,25,2024.4,0.847
+big_arroyo,low rain,50,2593.2,1.067
+big_arroyo,low rain,100,3146.7,1.284
+big_arroyo,high rain,2,1408.9,0.608
+big_arroyo,high rain,5,2444.0,0.982
+big_arroyo,high rain,10,3491.5,1.359
+big_arroyo,high rain,25,5519.3,2.096
+big_arroyo,high rain,50,7169.3,2.692
+big_arroyo,high rain,100,9184.2,3.427
+big_arroyo,factor 300,2,559.1,0.383
+big_arroyo,factor 300,5,1008.0,0.644
+big_arroyo,factor 300,10,1470.2,0.91
+big_arroyo,factor 300,25,2230.4,1.346
+big_arroyo,factor 300,50,2906.2,1.734
+big_arroyo,factor 300,100,3657.4,2.167
+big_arroyo,factor 600,2,987.4,0.383
+big_arroyo,factor 600,5,1816.6,0.644
+big_arroyo,factor 600,10,2672.6,0.91
+big_arroyo,factor 600,25,4082.2,1.346
+big_arroyo,factor 600,50,5332.6,1.734
+big_arroyo,factor 600,100,6719.5,2.167
+big_arroyo,slower,2,607.7,0.383
+big_arroyo,slower,5,1096.4,0.644
+big_arroyo,slower,10,1599.3,0.91
+big_arroyo,slower,25,2425.1,1.346
+big_arroyo,slower,50,3158.1,1.734
+big_arroyo,slower,100,3971.9,2.167
+big_arroyo,faster,2,1119.4,0.383
+big_arroyo,faster,5,2075.8,0.644
+big_arroyo,faster,10,3066.8,0.91
+big_arroyo,faster,25,4699.9,1.346
+big_arroyo,faster,50,6147.2,1.734
+big_arroyo,faster,100,7750.9,2.167
+big_arroyo,type ii,2,683.2,0.383
+big_arroyo,type ii,5,1216.3,0.644
+big_arroyo,type ii,10,1777.2,0.91
+big_arroyo,type ii,25,2709.8,1.346
+big_arroyo,type ii,50,3548.4,1.734
+big_arroyo,type ii,100,4484.4,2.167
+big_arroyo,one number,2,706.9,0.339
+big_arroyo,one number,5,1382.5,0.597
+big_arroyo,one number,10,2091.5,0.863
+big_arroyo,one number,25,3271.0,1.301
+big_arroyo,one number,50,4323.3,1.692
+big_arroyo,one number,100,5493.6,2.129
+rock_creek,chosen,2,343.7,0.349
+rock_creek,chosen,5,614.9,0.588
+rock_creek,chosen,10,930.6,0.867
+rock_creek,chosen,25,1513.3,1.382
+rock_creek,chosen,50,2080.8,1.89
+rock_creek,chosen,100,2748.0,2.495
+rock_creek,dry ground,2,22.1,0.042
+rock_creek,dry ground,5,89.3,0.124
+rock_creek,dry ground,10,200.7,0.242
+rock_creek,dry ground,25,459.8,0.495
+rock_creek,dry ground,50,756.2,0.778
+rock_creek,dry ground,100,1148.6,1.149
+rock_creek,wet ground,2,953.3,0.856
+rock_creek,wet ground,5,1412.8,1.241
+rock_creek,wet ground,10,1883.8,1.65
+rock_creek,wet ground,25,2667.0,2.35
+rock_creek,wet ground,50,3372.7,3.0
+rock_creek,wet ground,100,4160.8,3.743
+rock_creek,low rain,2,198.0,0.218
+rock_creek,low rain,5,376.6,0.383
+rock_creek,low rain,10,586.2,0.576
+rock_creek,low rain,25,962.5,0.926
+rock_creek,low rain,50,1280.4,1.221
+rock_creek,low rain,100,1617.0,1.542
+rock_creek,high rain,2,559.5,0.533
+rock_creek,high rain,5,956.7,0.868
+rock_creek,high rain,10,1416.1,1.258
+rock_creek,high rain,25,2505.5,2.205
+rock_creek,high rain,50,3405.2,2.993
+rock_creek,high rain,100,4590.0,4.05
+rock_creek,factor 300,2,235.5,0.349
+rock_creek,factor 300,5,417.4,0.588
+rock_creek,factor 300,10,630.0,0.867
+rock_creek,factor 300,25,1025.3,1.382
+rock_creek,factor 300,50,1413.8,1.89
+rock_creek,factor 300,100,1874.1,2.495
+rock_creek,factor 600,2,405.8,0.349
+rock_creek,factor 600,5,728.6,0.588
+rock_creek,factor 600,10,1103.6,0.867
+rock_creek,factor 600,25,1793.5,1.382
+rock_creek,factor 600,50,2463.3,1.89
+rock_creek,factor 600,100,3248.9,2.495
+rock_creek,slower,2,256.2,0.349
+rock_creek,slower,5,454.1,0.588
+rock_creek,slower,10,685.1,0.867
+rock_creek,slower,25,1113.6,1.382
+rock_creek,slower,50,1533.2,1.89
+rock_creek,slower,100,2028.5,2.495
+rock_creek,faster,2,455.0,0.349
+rock_creek,faster,5,821.2,0.588
+rock_creek,faster,10,1246.1,0.867
+rock_creek,faster,25,2024.5,1.382
+rock_creek,faster,50,2778.4,1.89
+rock_creek,faster,100,3661.2,2.495
+rock_creek,type ii,2,308.8,0.349
+rock_creek,type ii,5,555.6,0.588
+rock_creek,type ii,10,850.4,0.867
+rock_creek,type ii,25,1405.5,1.382
+rock_creek,type ii,50,1957.0,1.89
+rock_creek,type ii,100,2615.9,2.495
+rock_creek,one number,2,229.3,0.263
+rock_creek,one number,5,479.1,0.492
+rock_creek,one number,10,786.0,0.765
+rock_creek,one number,25,1373.3,1.281
+rock_creek,one number,50,1958.8,1.795
+rock_creek,one number,100,2654.4,2.413
+lena_gulch,chosen,2,860.7,0.779
+lena_gulch,chosen,5,1350.4,1.126
+lena_gulch,chosen,10,1827.9,1.459
+lena_gulch,chosen,25,2578.8,1.981
+lena_gulch,chosen,50,3225.2,2.43
+lena_gulch,chosen,100,3921.9,2.92
+lena_gulch,dry ground,2,468.4,0.416
+lena_gulch,dry ground,5,736.2,0.625
+lena_gulch,dry ground,10,1019.6,0.84
+lena_gulch,dry ground,25,1503.3,1.199
+lena_gulch,dry ground,50,1948.9,1.524
+lena_gulch,dry ground,100,2455.9,1.892
+lena_gulch,wet ground,2,1415.8,1.216
+lena_gulch,wet ground,5,2075.7,1.665
+lena_gulch,wet ground,10,2676.3,2.077
+lena_gulch,wet ground,25,3570.2,2.699
+lena_gulch,wet ground,50,4307.9,3.217
+lena_gulch,wet ground,100,5079.0,3.771
+lena_gulch,low rain,2,578.9,0.547
+lena_gulch,low rain,5,911.3,0.795
+lena_gulch,low rain,10,1236.0,1.032
+lena_gulch,low rain,25,1698.0,1.367
+lena_gulch,low rain,50,2068.4,1.633
+lena_gulch,low rain,100,2429.5,1.894
+lena_gulch,high rain,2,1266.9,1.092
+lena_gulch,high rain,5,1966.5,1.563
+lena_gulch,high rain,10,2645.0,2.018
+lena_gulch,high rain,25,3877.6,2.859
+lena_gulch,high rain,50,4854.2,3.521
+lena_gulch,high rain,100,6005.8,4.313
+lena_gulch,factor 300,2,605.8,0.779
+lena_gulch,factor 300,5,940.2,1.126
+lena_gulch,factor 300,10,1265.3,1.459
+lena_gulch,factor 300,25,1777.1,1.981
+lena_gulch,factor 300,50,2218.1,2.43
+lena_gulch,factor 300,100,2694.6,2.92
+lena_gulch,factor 600,2,1008.1,0.779
+lena_gulch,factor 600,5,1588.3,1.126
+lena_gulch,factor 600,10,2154.7,1.459
+lena_gulch,factor 600,25,3046.1,1.981
+lena_gulch,factor 600,50,3813.5,2.43
+lena_gulch,factor 600,100,4640.4,2.92
+lena_gulch,slower,2,650.0,0.779
+lena_gulch,slower,5,1010.0,1.126
+lena_gulch,slower,10,1359.8,1.459
+lena_gulch,slower,25,1909.6,1.981
+lena_gulch,slower,50,2382.6,2.43
+lena_gulch,slower,100,2893.2,2.92
+lena_gulch,faster,2,1133.7,0.779
+lena_gulch,faster,5,1792.2,1.126
+lena_gulch,faster,10,2436.1,1.459
+lena_gulch,faster,25,3449.3,1.981
+lena_gulch,faster,50,4322.3,2.43
+lena_gulch,faster,100,5263.0,2.92
+lena_gulch,type ii,2,953.1,0.779
+lena_gulch,type ii,5,1396.5,1.126
+lena_gulch,type ii,10,1828.9,1.459
+lena_gulch,type ii,25,2514.2,1.981
+lena_gulch,type ii,50,3104.0,2.43
+lena_gulch,type ii,100,3748.8,2.92
+lena_gulch,one number,2,683.6,0.61
+lena_gulch,one number,5,1200.3,0.964
+lena_gulch,one number,10,1710.8,1.307
+lena_gulch,one number,25,2517.3,1.848
+lena_gulch,one number,50,3209.6,2.313
+lena_gulch,one number,100,3953.5,2.821

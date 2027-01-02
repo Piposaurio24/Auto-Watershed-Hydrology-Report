@@ -57,6 +57,8 @@ FIG_SOILS = FIG_DIR / "soils.png"  # drawn by scripts/soils.py
 FIG_CN_MAP = FIG_DIR / "curve_numbers.png"  # drawn by scripts/curve_numbers.py
 FIG_RAIN = FIG_DIR / "storms.png"  # drawn by scripts/storms.py
 FIG_TRAVEL = FIG_DIR / "travel_time.png"  # drawn by scripts/travel_time.py
+FIG_FLOODS = FIG_DIR / "floods.png"  # drawn by scripts/floods.py
+FIG_CHOICES = FIG_DIR / "flood_choices.png"  # drawn by scripts/floods.py
 SAVED = ROOT / "data" / "test_basins"
 REPO = "https://github.com/Piposaurio24/Auto-Watershed-Hydrology-Report"
 BOARD = "https://claude.ai/artifact/C7EDRaw2Ki4ikWWhmCinED"
@@ -79,7 +81,7 @@ def demo_flow(years: int, shape: str) -> tuple[np.ndarray, np.ndarray, np.ndarra
     """Hours, cumulative rain (in) and flow (cfs) for the demonstration basin in one storm."""
     table = pd.read_csv(SAVED / "rain.csv", dtype={"gauge": str})
     depths = table[(table.gauge == DEMO_GAUGE) & (table.years == years)].sort_values("hours").depth_in.to_numpy()
-    step = hydro.storm_step(DEMO_TC)
+    step = hydro.STEP
     hours = np.arange(0, 24 + step / 2, step)
     fallen = depths[-1] * (rain.type_ii(hours) if shape == "type_ii" else rain.centred(hours, rain.smooth(depths)))
     flow = hydro.hydrograph(fallen, DEMO_AREA, DEMO_CN, DEMO_TC, step)
@@ -386,7 +388,7 @@ def pipeline_diagram() -> Table:
         ("Watershed", "Outline, streams,<br/>shape", True),
         ("Ground", "Cover, soils,<br/>curve number", True),
         ("Storm", "Rain depth<br/>and timing", True),
-        ("Flood", "Tc, runoff,<br/>hydrograph", False),
+        ("Flood", "Tc, runoff,<br/>hydrograph", True),
         ("Report", "Tables, maps,<br/>document", False),
     ]
     row = []
@@ -734,7 +736,7 @@ STAGES = [
                     "slopes up to 4%, and most of Rock Creek is steeper, so steeper reaches keep the roughness of 4%. Plains "
                     "and town channels use n = 0.04.",
                     "<b>The cross-check disagrees.</b> The handbook's lag equation gives 5.6, 1.6 and 2.1 hours. In a trial, using it "
-                    "instead would cut Big Arroyo's 100-year peak by 28%, and raise Rock Creek's by 56% and Lena Gulch's by 21%.",
+                    "instead would cut Big Arroyo's 100-year peak by 29%, and raise Rock Creek's by 60% and Lena Gulch's by 24%.",
                     "<b>Finding: Rock Creek's own floods favor the slower answer.</b> The longer water takes to arrive, the "
                     "wider the flood. The narrowest there stayed above half its peak for 2.2 hours, which allows a time of "
                     "concentration of up to about 2.8 hours. With the lag equation's 1.6, a short burst "
@@ -752,14 +754,26 @@ STAGES = [
             (
                 12,
                 "Runoff and hydrographs",
-                "planned",
+                "done",
                 "Turn rain into runoff, and runoff into flow at the outlet over time.",
                 [
-                    f"<b>Ready:</b> the equations are written and tested in {code('src/hydroreport/hydro.py')}, because this "
-                    "guide's figures use them. They match TR-55's runoff table, and the flood holds exactly as much water "
-                    "as ran off.",
-                    "<b>Still to do:</b> feed them the real basins, and make the table of peaks and volumes.",
-                    "<b>Watch for:</b> the runoff equation takes the rain so far, not the rain in each step.",
+                    f"<b>Done:</b> {code('src/hydroreport/hydro.py')} works out the flood from each design storm, 2- to 100-year: "
+                    "its peak, when it comes, its volume and the whole curve of flow. The 100-year peaks are 5,590, 2,750 and "
+                    "3,920 cfs.",
+                    "<b>Checked against the handbook:</b> it reproduces the worked example of chapter 16, from rain gauge chart to "
+                    "flood. That example caught a mistake: every flood came one time step late, with the right peak. It is fixed.",
+                    "<b>Checked two more ways:</b> a separate calculation, looping over every minute, gives the same peaks. TR-55's "
+                    "graphical method, fed the same Type II storm, agrees within 4%. Each flood holds exactly the water that ran off.",
+                    "<b>One-minute steps.</b> The handbook allows steps of about 15 to 30 minutes here. Steps of 15 minutes gave peaks 4 to 5% "
+                    "too low, only because of the step.",
+                    "<b>Finding: these floods are well above the gauges'.</b> The gauge records put the 100-year flood at 2,560 cfs on Big "
+                    "Arroyo and 1,430 on Rock Creek, about half. The 2-year floods are 15 and 9 times too high. Nothing was adjusted "
+                    "to close the gap. Step 13 examines it.",
+                    "<b>Finding: how wet the ground is matters most, along with the rain.</b> The method assumes average wetness. With "
+                    "dry ground, the peaks at Big Arroyo and Rock Creek fall within a quarter of the gauges' from the 10-year storm up. Dry "
+                    "ground is common in this climate, so it may be part of the reason. It stays a clue: choosing it because it fits "
+                    "would leave nothing to check the program against.",
+                    "<b>Left out:</b> the creek's everyday flow, water that soaks into a dry streambed, and storage in ponds.",
                 ],
             ),
             (
@@ -842,7 +856,8 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Read the method notes,</b> and handbook chapters 9 and 10 (step 1).",
-    "<b>Start step 12:</b> turn the design storms into floods.",
+    "<b>Start step 13:</b> check the floods against HEC-HMS, the USGS and the gauges. First write down what will count as "
+    "plausible.",
 ]
 
 
@@ -1150,6 +1165,55 @@ def travel_table() -> list:
     ]
 
 
+def flood_table() -> list:
+    """Peaks for every storm beside the gauges' estimates, from scripts/floods.py."""
+    floods = pd.read_csv(SAVED / "floods.csv").set_index(["slug", "years"])
+    choices = pd.read_csv(SAVED / "flood_choices.csv").set_index(["choice", "slug", "years"]).peak_cfs
+    gauges = pd.read_csv(SAVED / "gauge_frequency.csv", dtype={"gauge": str}).set_index(["gauge", "years"]).cfs
+    basins = (("big_arroyo", "07120620"), ("rock_creek", "07105945"), ("lena_gulch", None))
+
+    def cfs(value: float) -> str:
+        return f"{float(f'{value:.3g}'):,.0f}"
+
+    rows = [["Peak (cfs)", "Big Arroyo", "dry", "gauge", "Rock Creek", "dry", "gauge", "Lena Gulch", "dry"]]
+    for years in (2, 5, 10, 25, 50, 100):
+        row = [f"{years}-year"]
+        for slug, gauge in basins:
+            row += [f"<b>{cfs(floods.peak_cfs[slug, years])}</b>", cfs(choices["dry ground", slug, years])]
+            row += [cfs(gauges[gauge, years])] if gauge else []
+        rows.append(row)
+    volumes = [f"{floods.volume_acre_feet[slug, 100]:,.0f}" for slug, _ in basins]
+    runoffs = [f"{floods.runoff_in[slug, 100]:.1f} of {floods.rain_in[slug, 100]:.1f} inches" for slug, _ in basins]
+    return [
+        KeepTogether(
+            [
+                table(rows, [w * inch for w in (0.85, 0.9, 0.6, 0.6, 0.95, 0.6, 0.6, 0.95, 0.6)]),
+                Spacer(1, 3),
+                P(
+                    "Bold: the program's result. Dry: the same with dry ground before the storm. Gauge: the USGS's estimate "
+                    "from the flood record; Lena Gulch's is worked out in step 13. In the 100-year storm, "
+                    f"{runoffs[0]}, {runoffs[1]} and {runoffs[2]} of rain run off, or {volumes[0]}, {volumes[1]} and "
+                    f"{volumes[2]} acre-feet.",
+                    "small",
+                ),
+            ]
+        ),
+        KeepTogether(
+            [
+                Image(str(FIG_FLOODS), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_FLOODS)),
+                P("The design floods. The peak comes about two hours after the heaviest rain, at hour 12.", "small"),
+            ]
+        ),
+        KeepTogether(
+            [
+                Image(str(FIG_CHOICES), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_CHOICES)),
+                P("How far each assumption moves the 100-year peak.", "small"),
+            ]
+        ),
+        Spacer(1, 10),
+    ]
+
+
 def storm_shape(peaks: tuple[float, float]) -> list:
     return [
         KeepTogether(
@@ -1247,7 +1311,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             "chosen with their USGS outlines, flood records and rainfall saved. The method notes are drafted. The terrain "
             "of all three basins is ready and their watersheds are traced. Two match StreamStats within 2%. Lena Gulch is "
             "6.3% smaller, mostly in its suburbs. Their shape and steepness are measured, which completes stage 2. "
-            "Their land cover and soils are combined into curve numbers of 76, 71 and 82, which completes stage 3. Their design storms are built, and water takes 3.8, 3.0 and 2.8 hours to cross them. There are no floods yet."
+            "Their land cover and soils are combined into curve numbers of 76, 71 and 82, which completes stage 3. Their design storms are built, and water takes 3.8, 3.0 and 2.8 hours to cross them. Their floods are worked out, and come out about twice the gauges' estimates for the 100-year storm. Step 13 looks into why."
         ),
         Spacer(1, 6),
         P("What to do next", "h2"),
@@ -1258,6 +1322,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
                 "<b>The three test basins are agreed:</b> Big Arroyo, Rock Creek and Lena Gulch (step 2).",
                 "<b>Storms are built from each site's Atlas 14 rainfall,</b> not the Type II pattern the plan named, which the "
                 "NRCS handbook says to stop using here. Type II stays as an option (step 10).",
+                "<b>Floods are worked out minute by minute,</b> since the handbook's longer steps lower the peaks (step 12).",
                 "<b>Travel times follow the flow path,</b> not the lag equation, and the mountain roughness equation stops at "
                 "the 4% slope it was measured to (step 11).",
                 "<b>Rain is reduced for the size of the basin,</b> as Atlas 14's manual describes (step 10).",
@@ -1521,6 +1586,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
         9: curve_table,
         10: lambda: rain_table() + storm_shape(storm_peaks),
         11: travel_table,
+        12: flood_table,
         13: reference_table,
     }
     for stage in STAGES:
@@ -1539,7 +1605,7 @@ def story(cover_peaks: dict[int, float], storm_peaks: tuple[float, float]) -> li
             [
                 P("5. Running it yourself", "h1"),
                 P(
-                    "So far the tests, the reference data, the terrain, the watersheds, their measures, land cover, soils, curve numbers, design storms and travel times, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
+                    "So far the tests, the reference data, the terrain, the watersheds, their measures, land cover, soils, curve numbers, design storms, travel times and floods, and this guide can be run. Python 3.13 or newer; 3.15 was tested."
                 ),
                 listing(
                     """
@@ -1558,6 +1624,7 @@ python scripts/curve_numbers.py   # work out their curve numbers, under a minute
 python scripts/storms.py          # build their design storms, under a minute
 python scripts/travel_time.py     # time the water, under a minute
 python scripts/flood_timing.py    # time real floods, 10 minutes at first
+python scripts/floods.py          # work out the design floods, under a minute
 python docs/build_guide.py        # rebuild this guide
 """
                 ),
@@ -1569,7 +1636,7 @@ from hydroreport import hydro, rain
 
 table = rain.atlas14(37.5214, -104.0592)            # NOAA depths, inches
 depths = table[:, rain.RETURN_PERIODS.index(100)]   # 5 minutes to 24 hours
-step = hydro.storm_step(tc=1.5)                     # hours
+step = hydro.STEP                                   # a minute, in hours
 t = np.arange(0, 24 + step / 2, step)
 fallen = depths[-1] * rain.centred(t, rain.smooth(depths))
 flow = hydro.hydrograph(fallen, area=5, cn=74, tc=1.5, step=step)
@@ -1601,6 +1668,7 @@ print(round(flow.max()), "cfs")
                         ["scripts/storms.py", "Builds the design storms", "Done"],
                         ["scripts/travel_time.py", "Works out the times of concentration", "Done"],
                         ["scripts/flood_timing.py", "Measures how fast real floods passed two gauges", "Done"],
+                        ["scripts/floods.py", "Works out the design floods and what moves them most", "Done"],
                         [
                             "data/test_basins/",
                             "Outlines, peaks, rainfall, USGS floods and the results so far",

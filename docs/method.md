@@ -141,14 +141,32 @@ The limit on S was set after seeing these floods, though its value is the edge o
 
 ## 8. Hydrograph (NEH 16)
 
-    D  = 0.133 Tc            (time step, at most 0.17 Tc)
+    D  = 1 minute            (time step; the handbook allows up to 0.17 Tc)
     Tp = D / 2 + 0.6 Tc
     qp = 484 A / Tp          (cfs per inch of runoff)
 
 The unit hydrograph follows table 16-1, scaled so it holds exactly one inch. Multiply it by each step's runoff and add the results, each one step later than the last.
 
-- 484 is an average. NEH 16 reports values from below 100 to more than 600, higher in steep land.
+- **The step is one minute.** NEH 16 suggests 0.133 Tc, which here is 22 to 30 minutes. But D is part of Tp, so a longer step lowers the peak: 15 minutes took 4 to 5% off in the test basins. A minute is within 0.4% of the limit.
+- **A step's unit hydrograph starts when the step starts.** NEH 16's example 16-1 settles this, and `tests/test_hydro.py` reproduces it: 2,356 cfs at hour 6.3.
+- 484 is an average. NEH 16 reports values from below 100 to more than 600, higher in steep land. `peak_rate_factor` changes it, from 100 to 600. The shape is then the gamma curve of equation 16-1 and not table 16-1.
+- **Left out:** base flow, losses into the streambed, and storage.
 - NEH 16 suggests no subarea above 20 sq mi, which is also this version's limit.
+
+**What moves the 100-year peak** (`data/test_basins/flood_choices.csv`), in percent:
+
+| | Big Arroyo | Rock Creek | Lena Gulch |
+|---|---|---|---|
+| Dry or wet ground before the storm (AMC I, III) | −57, +53 | −58, +51 | −37, +30 |
+| Atlas 14's 90% range of rain | −44, +64 | −41, +67 | −38, +53 |
+| Peak rate factor 300 or 600 | −35, +20 | −32, +18 | −31, +18 |
+| Tc 1.5 times as long, or as short | −29, +39 | −26, +33 | −26, +34 |
+| Type II storm | −20 | −5 | −4 |
+| One average curve number | −2 | −3 | +1 |
+
+In the 2-year storm the ground matters far more, −94 to +177% at Rock Creek, and averaging the curve numbers first takes off 15 to 33%.
+
+**The arithmetic was checked** against a separate loop over every minute, which gives the same peaks, and against TR-55's graphical method (appendix F) with the same Type II storm, which is 2 to 4% higher.
 
 ## 9. What the results are checked against
 
@@ -165,3 +183,16 @@ The unit hydrograph follows table 16-1, scaled so it holds exactly one inch. Mul
 Rock Creek lies 75% in the mountain region and 25% in the foothills. The mountain equation gives 168 cfs, the foothills one 1,470, and StreamStats weights them by area. The gauge agrees with the foothills equation, so the report should show both and not only the blend.
 
 The regression's own standard error is 88% in the foothills region and 36% in the mountains. It describes natural basins, so it is only a rough guide for Lena Gulch, which is about a quarter paved. The gauge figures are the USGS's, from SIR 2016-5099, appendix 3.
+
+**Where the program stands before step 13** (peaks in cfs):
+
+| | Program, average ground | Program, dry ground | Gauge record |
+|---|---|---|---|
+| Big Arroyo, 2-year | 830 | 119 | 56 |
+| Big Arroyo, 10-year | 2,230 | 584 | 518 |
+| Big Arroyo, 100-year | 5,590 | 2,380 | 2,560 |
+| Rock Creek, 2-year | 344 | 22 | 40 |
+| Rock Creek, 10-year | 931 | 201 | 260 |
+| Rock Creek, 100-year | 2,750 | 1,150 | 1,430 |
+
+Average ground gives about twice the gauges' 100-year floods, and 9 to 15 times their 2-year ones. Dry ground comes within a quarter from the 10-year flood up. That is a lead to test on evidence other than these same gauges, not a reason to switch.

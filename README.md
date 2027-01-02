@@ -4,7 +4,7 @@
 
 **Pick a point on a stream and get a hydrology study back:** the watershed above it, its shape and slope, a curve number from its land cover and soils, and the flood it would send down in the 2- to 100-year storms.
 
-> **Status: early.** The program traces and measures the three test watersheds and works out their curve numbers, design storms and times of concentration, and its runoff and hydrograph equations are written and tested. Floods and the report are still to come. This is an academic tool, not for design.
+> **Status: early.** The program traces and measures the three test watersheds and works out the floods of their 2- to 100-year storms. Checking those floods and writing the report are still to come. This is an academic tool, not for design.
 
 ![The three test basins, drawn to the same scale, and each one's yearly peak flows](docs/figures/test_basins.png)
 
@@ -30,6 +30,16 @@ Lena Gulch misses the 5% target. The difference lies mostly in its suburbs, wher
 
 ![Curve number maps of the three test basins](docs/figures/curve_numbers.png)
 
+| 100-year flood (cfs) | Program | USGS estimate from the gauge |
+|---|---|---|
+| Big Arroyo | 5,590 | 2,560 |
+| Rock Creek | 2,750 | 1,430 |
+| Lena Gulch | 3,920 | not yet computed |
+
+The program's floods come out about twice the gauges', and smaller floods are further off. Nothing has been adjusted to hide that; finding out why is the next step. How wet the ground is before the storm moves the result most, along with the rain itself.
+
+![The design floods of the three test basins](docs/figures/floods.png)
+
 ## Set it up
 
 Python 3.13 or newer:
@@ -53,6 +63,7 @@ python scripts/curve_numbers.py   # work out their curve numbers, under a minute
 python scripts/storms.py          # build their design storms, under a minute
 python scripts/travel_time.py     # work out their travel times, under a minute
 python scripts/flood_timing.py    # time real floods as a check, about 10 minutes the first time
+python scripts/floods.py          # work out their design floods, under a minute
 python docs/build_guide.py        # rebuild the project guide
 ```
 
@@ -72,6 +83,7 @@ python docs/build_guide.py        # rebuild the project guide
 | `scripts/storms.py` | Builds the test basins' design storms |
 | `scripts/travel_time.py` | Works out the test basins' times of concentration |
 | `scripts/flood_timing.py` | Measures how fast real floods passed two of the gauges |
+| `scripts/floods.py` | Works out the test basins' design floods, and what moves them most |
 | `data/test_basins/` | Reference data for the test basins, and the results so far |
 | `docs/` | The [project guide (PDF)](docs/Auto_Watershed_Hydrology_Report_project_guide.pdf), the [method notes](docs/method.md) and the [scope](docs/scope.md) |
 | `tests/` | pytest; run on every push with ruff |
